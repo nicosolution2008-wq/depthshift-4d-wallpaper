@@ -5,6 +5,10 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - "LICENSE"
+      - "README.md"
+      - "**/*.md"
 
 permissions:
   contents: write
@@ -99,11 +103,11 @@ jobs:
           path: android-app/app/build/outputs/apk/debug/DepthShift-4D-Android.apk
           if-no-files-found: error
 
-      - name: Create or update GitHub Release (v1.0-latest)
+      - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0-latest
-          name: DepthShift 4D (v1.0-latest)
+          tag_name: v1.0.${{ github.run_number }}
+          name: DepthShift 4D (v1.0.${{ github.run_number }})
           draft: false
           prerelease: false
           make_latest: true
