@@ -1,5 +1,7 @@
 package com.depthshift.wallpaper
 
+import android.app.KeyguardManager
+import android.app.WallpaperManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -10,13 +12,17 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.opengl.GLSurfaceView
 import android.os.Build
+import android.os.PowerManager
+import android.os.SystemClock
 import android.service.wallpaper.WallpaperService
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import kotlin.math.atan2
 import kotlin.math.sqrt
 
-class ParallaxWallpaperService : WallpaperService() {
+open class ParallaxWallpaperService : WallpaperService() {
+
+    protected open val isDedicatedLockService: Boolean = false
 
     override fun onCreateEngine(): Engine {
         return ParallaxEngine()
@@ -27,14 +33,19 @@ class ParallaxWallpaperService : WallpaperService() {
         private var glSurfaceView: WallpaperGLSurfaceView? = null
         private var renderer: ParallaxRenderer? = null
         private var sensorManager: SensorManager? = null
+        private var keyguardManager: KeyguardManager? = null
+        private var powerManager: PowerManager? = null
         private var activeSensor: Sensor? = null
         private var activeSensorType: Int = Sensor.TYPE_ROTATION_VECTOR
         private lateinit var prefs: WallpaperPrefs
 
-        private var isReceiverRegistered = false
+        private var isSystemReceiverRegistered = false
+        private var isAppReceiverRegistered = false
         private var isSensorRegistered = false
         private var isEngineVisible = false
         private var pendingUnlockSwitch = false
+        private var awaitingUnlockAfterScreenOff = false
+        private var lastUnlockAdvanceElapsedMs = 0L
 
         private val rotationMatrix = FloatArray(9)
         private val orientationAngles = FloatArray(3)
@@ -48,42 +59,74 @@ class ParallaxWallpaperService : WallpaperService() {
         private var lastTouchX = 0f
         private var lastTouchY = 0f
 
-        private val unlockAndControlReceiver = object : BroadcastReceiver() {
+        // System-only broadcasts (protected OS intents: SCREEN_OFF, SCREEN_ON, USER_PRESENT)
+        private val systemScreenReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 try {
                     when (intent?.action) {
-                        Intent.ACTION_USER_PRESENT -> {
-                            val shouldAdvance = prefs.isAutoSwitchEnabled()
-                            if (isEngineVisible) {
-                                pendingUnlockSwitch = false
-                                if (shouldAdvance) {
-                                    loadNextWallpaper(advance = true, triggerEntrance = true)
-                                } else {
-                                    renderer?.playBoomFromStart()
+                        Intent.ACTION_SCREEN_OFF -> {
+                            awaitingUnlockAfterScreenOff = true
+                        }
+
+                        Intent.ACTION_SCREEN_ON -> {
+                            // If device is locked and this is a shared Home+Lock engine, ensure Lock wallpaper shows
+                            if (isSharedHomeAndLockEngine() && prefs.hasSeparateHomeAndLock()) {
+                                val locked = keyguardManager?.isKeyguardLocked == true
+                                if (locked) {
+                                    loadWallpaperForRole(forLock = true, advance = false, triggerEntrance = false)
                                 }
-                            } else {
-                                pendingUnlockSwitch = shouldAdvance
+                            } else if (awaitingUnlockAfterScreenOff && keyguardManager?.isKeyguardLocked == false) {
+                                // Devices with "None" lock screen security don't fire USER_PRESENT
+                                awaitingUnlockAfterScreenOff = false
+                                handleDeviceUnlocked()
                             }
                         }
 
+                        Intent.ACTION_USER_PRESENT -> {
+                            awaitingUnlockAfterScreenOff = false
+                            handleDeviceUnlocked()
+                        }
+                    }
+                } catch (_: Throwable) {
+                }
+            }
+        }
+
+        // Package-private control broadcasts from our app UI
+        private val appControlReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                try {
+                    when (intent?.action) {
                         ACTION_TEST_NEXT_WALLPAPER -> {
-                            pendingUnlockSwitch = false
-                            syncEffectSettings()
-                            loadNextWallpaper(advance = true, triggerEntrance = true)
+                            val target = intent.getIntExtra(EXTRA_TARGET_SCREEN, WallpaperPrefs.TARGET_BOTH)
+                            if (matchesTarget(target)) {
+                                pendingUnlockSwitch = false
+                                syncEffectSettings()
+                                loadWallpaperForRole(
+                                    forLock = resolveCurrentRoleIsLock(),
+                                    advance = true,
+                                    triggerEntrance = true
+                                )
+                            }
                         }
 
                         ACTION_PREVIEW_WALLPAPER -> {
-                            pendingUnlockSwitch = false
-                            syncEffectSettings()
+                            val target = intent.getIntExtra(EXTRA_TARGET_SCREEN, WallpaperPrefs.TARGET_BOTH)
                             val targetId = intent.getStringExtra(EXTRA_WALLPAPER_ID)
-                            if (!targetId.isNullOrBlank()) {
+                            if (!targetId.isNullOrBlank() && matchesTarget(target)) {
+                                pendingUnlockSwitch = false
+                                syncEffectSettings()
                                 loadSpecificWallpaper(targetId)
                             }
                         }
 
                         ACTION_CONFIG_CHANGED -> {
                             syncEffectSettings()
-                            loadNextWallpaper(advance = false, triggerEntrance = false)
+                            loadWallpaperForRole(
+                                forLock = resolveCurrentRoleIsLock(),
+                                advance = false,
+                                triggerEntrance = false
+                            )
                         }
                     }
                 } catch (_: Throwable) {
@@ -97,7 +140,9 @@ class ParallaxWallpaperService : WallpaperService() {
                 setTouchEventsEnabled(true)
                 prefs = WallpaperPrefs(this@ParallaxWallpaperService)
                 sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
-                // Gyroscope -> Gravity -> Accelerometer fallback so 3D/4D works on 100% of phones
+                keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+                powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
+
                 val rot = sensorManager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
                 val grav = sensorManager?.getDefaultSensor(Sensor.TYPE_GRAVITY)
                 val accel = sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
@@ -115,8 +160,12 @@ class ParallaxWallpaperService : WallpaperService() {
                 renderer = r
 
                 syncEffectSettings()
-                registerControlReceiver()
-                loadNextWallpaper(advance = false, triggerEntrance = true)
+                registerReceivers()
+                loadWallpaperForRole(
+                    forLock = resolveCurrentRoleIsLock(),
+                    advance = false,
+                    triggerEntrance = true
+                )
             } catch (_: Throwable) {
             }
         }
@@ -129,15 +178,32 @@ class ParallaxWallpaperService : WallpaperService() {
                     hasBaseline = false
                     glSurfaceView?.onResume()
                     registerSensors()
-                    if (pendingUnlockSwitch) {
+
+                    val isLockedNow = keyguardManager?.isKeyguardLocked == true
+                    if (awaitingUnlockAfterScreenOff && !isLockedNow) {
+                        awaitingUnlockAfterScreenOff = false
+                        handleDeviceUnlocked()
+                        return
+                    }
+
+                    if (pendingUnlockSwitch && !isLockedNow) {
                         pendingUnlockSwitch = false
-                        loadNextWallpaper(advance = true, triggerEntrance = true)
+                        advanceOnUnlockNow()
+                        return
+                    }
+
+                    // Ensure shared engine displays exact Lock vs Home wallpaper when visibility flips
+                    val shouldShowLock = resolveCurrentRoleIsLock()
+                    val expectedId = if (shouldShowLock) prefs.getLockWallpaperId() else prefs.getHomeWallpaperId()
+                    if (!expectedId.isNullOrBlank() && expectedId != renderer?.getCurrentWallpaperId()) {
+                        loadSpecificWallpaper(expectedId)
                     } else {
-                        // Explosive "Boom" unlock intro: seekTo(0) + play() from frame 0!
                         renderer?.playBoomFromStart()
                     }
                 } else {
-                    // Pause ExoPlayer + sensors + GL immediately to save battery
+                    if (powerManager?.isInteractive == false) {
+                        awaitingUnlockAfterScreenOff = true
+                    }
                     unregisterSensors()
                     renderer?.pauseVideo()
                     glSurfaceView?.onPause()
@@ -149,7 +215,7 @@ class ParallaxWallpaperService : WallpaperService() {
         override fun onDestroy() {
             try {
                 unregisterSensors()
-                unregisterControlReceiver()
+                unregisterReceivers()
                 renderer?.release()
                 glSurfaceView?.onEngineDestroy()
             } catch (_: Throwable) {
@@ -158,6 +224,99 @@ class ParallaxWallpaperService : WallpaperService() {
                 renderer = null
                 super.onDestroy()
             }
+        }
+
+        override fun onWallpaperFlagsChanged(which: Int) {
+            super.onWallpaperFlagsChanged(which)
+            try {
+                loadWallpaperForRole(
+                    forLock = resolveCurrentRoleIsLock(),
+                    advance = false,
+                    triggerEntrance = false
+                )
+            } catch (_: Throwable) {
+            }
+        }
+
+        private fun isStrictlyLockEngine(): Boolean {
+            if (isDedicatedLockService) return true
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val flags = wallpaperFlags
+                if (flags == WallpaperManager.FLAG_LOCK) return true
+            }
+            return false
+        }
+
+        private fun isStrictlyHomeEngine(): Boolean {
+            if (isDedicatedLockService) return false
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val flags = wallpaperFlags
+                if (flags == WallpaperManager.FLAG_SYSTEM) return true
+            }
+            return false
+        }
+
+        private fun isSharedHomeAndLockEngine(): Boolean {
+            return !isStrictlyLockEngine() && !isStrictlyHomeEngine()
+        }
+
+        private fun resolveCurrentRoleIsLock(): Boolean {
+            if (isStrictlyLockEngine()) return true
+            if (isStrictlyHomeEngine()) return false
+            // Shared engine: while phone is locked and user chose separate Home/Lock wallpapers, show Lock wallpaper
+            if (prefs.hasSeparateHomeAndLock() && keyguardManager?.isKeyguardLocked == true) {
+                return true
+            }
+            return false
+        }
+
+        private fun matchesTarget(target: Int): Boolean {
+            return when (target) {
+                WallpaperPrefs.TARGET_BOTH -> true
+                WallpaperPrefs.TARGET_LOCK -> isStrictlyLockEngine() || (isSharedHomeAndLockEngine() && keyguardManager?.isKeyguardLocked == true)
+                WallpaperPrefs.TARGET_HOME -> !isStrictlyLockEngine()
+                else -> true
+            }
+        }
+
+        private fun shouldThisEngineAutoSwitchOnUnlock(): Boolean {
+            if (!prefs.isAutoSwitchEnabled()) return false
+            return when (prefs.getAutoSwitchTarget()) {
+                WallpaperPrefs.TARGET_BOTH -> true
+                WallpaperPrefs.TARGET_LOCK -> isStrictlyLockEngine()
+                else -> !isStrictlyLockEngine() // Default TARGET_HOME switches Home cleanly without messing up Lock
+            }
+        }
+
+        private fun handleDeviceUnlocked() {
+            val shouldAdvance = shouldThisEngineAutoSwitchOnUnlock()
+            if (shouldAdvance) {
+                if (isEngineVisible) {
+                    pendingUnlockSwitch = false
+                    advanceOnUnlockNow()
+                } else {
+                    pendingUnlockSwitch = true
+                }
+            } else {
+                // Even when Auto-Switch is off, if shared engine had Lock wallpaper up, restore Home wallpaper on unlock
+                if (isSharedHomeAndLockEngine() && prefs.hasSeparateHomeAndLock()) {
+                    loadWallpaperForRole(forLock = false, advance = false, triggerEntrance = true)
+                } else if (isEngineVisible) {
+                    renderer?.playBoomFromStart()
+                }
+            }
+        }
+
+        private fun advanceOnUnlockNow() {
+            val now = SystemClock.elapsedRealtime()
+            // 1.3s debounce so USER_PRESENT + visibility transition never double-advance
+            if (now - lastUnlockAdvanceElapsedMs < 1300L) {
+                renderer?.playBoomFromStart()
+                return
+            }
+            lastUnlockAdvanceElapsedMs = now
+            val forLock = isStrictlyLockEngine()
+            loadWallpaperForRole(forLock = forLock, advance = true, triggerEntrance = true)
         }
 
         override fun onTouchEvent(event: MotionEvent?) {
@@ -215,18 +374,15 @@ class ParallaxWallpaperService : WallpaperService() {
                     hasBaseline = true
                 }
 
-                // Very gentle baseline adaptation so natural tilts stay responsive and never snap back
                 baselinePitch += (pitch - baselinePitch) * 0.0012f
                 baselineRoll += (roll - baselineRoll) * 0.0012f
 
                 val rawX = ((roll - baselineRoll) / MAX_TILT_RADIANS).coerceIn(-1f, 1f)
                 val rawY = ((pitch - baselinePitch) / MAX_TILT_RADIANS).coerceIn(-1f, 1f)
 
-                // Low-pass smoothing filter to eliminate sensor jitter
                 filteredTiltX += LOW_PASS_ALPHA * (rawX - filteredTiltX)
                 filteredTiltY += LOW_PASS_ALPHA * (rawY - filteredTiltY)
 
-                // Smoothly decay any touch parallax offset back toward 0
                 touchOffsetX *= 0.94f
                 touchOffsetY *= 0.94f
 
@@ -239,7 +395,6 @@ class ParallaxWallpaperService : WallpaperService() {
         }
 
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
-            // No-op
         }
 
         private fun syncEffectSettings() {
@@ -257,16 +412,15 @@ class ParallaxWallpaperService : WallpaperService() {
             try {
                 val all = WallpaperRepository.loadAllWallpapers(this@ParallaxWallpaperService, prefs)
                 val target = all.firstOrNull { it.id == wallpaperId } ?: return
-                prefs.setLastShownId(target.id)
                 renderer?.queueWallpaper(target, triggerEntrance = true)
             } catch (_: Throwable) {
             }
         }
 
-        private fun loadNextWallpaper(advance: Boolean, triggerEntrance: Boolean) {
+        private fun loadWallpaperForRole(forLock: Boolean, advance: Boolean, triggerEntrance: Boolean) {
             try {
                 val all = WallpaperRepository.loadAllWallpapers(this@ParallaxWallpaperService, prefs)
-                val selected = prefs.selectWallpaper(all, advance = advance)
+                val selected = prefs.selectWallpaperForScreen(all, forLockScreen = forLock, advance = advance)
                 renderer?.queueWallpaper(selected, triggerEntrance = triggerEntrance)
             } catch (_: Throwable) {
             }
@@ -293,37 +447,61 @@ class ParallaxWallpaperService : WallpaperService() {
             }
         }
 
-        private fun registerControlReceiver() {
-            if (isReceiverRegistered) return
-            try {
-                val filter = IntentFilter().apply {
-                    addAction(Intent.ACTION_USER_PRESENT)
-                    addAction(ACTION_TEST_NEXT_WALLPAPER)
-                    addAction(ACTION_PREVIEW_WALLPAPER)
-                    addAction(ACTION_CONFIG_CHANGED)
+        private fun registerReceivers() {
+            if (!isSystemReceiverRegistered) {
+                try {
+                    val sysFilter = IntentFilter().apply {
+                        addAction(Intent.ACTION_USER_PRESENT)
+                        addAction(Intent.ACTION_SCREEN_OFF)
+                        addAction(Intent.ACTION_SCREEN_ON)
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        // Protected OS-only actions; RECEIVER_EXPORTED ensures OEM Android 13/14+ never drops USER_PRESENT
+                        registerReceiver(systemScreenReceiver, sysFilter, Context.RECEIVER_EXPORTED)
+                    } else {
+                        @Suppress("UnspecifiedRegisterReceiverFlag")
+                        registerReceiver(systemScreenReceiver, sysFilter)
+                    }
+                    isSystemReceiverRegistered = true
+                } catch (_: Throwable) {
                 }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    registerReceiver(
-                        unlockAndControlReceiver,
-                        filter,
-                        Context.RECEIVER_NOT_EXPORTED
-                    )
-                } else {
-                    @Suppress("UnspecifiedRegisterReceiverFlag")
-                    registerReceiver(unlockAndControlReceiver, filter)
+            }
+
+            if (!isAppReceiverRegistered) {
+                try {
+                    val appFilter = IntentFilter().apply {
+                        addAction(ACTION_TEST_NEXT_WALLPAPER)
+                        addAction(ACTION_PREVIEW_WALLPAPER)
+                        addAction(ACTION_CONFIG_CHANGED)
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        registerReceiver(appControlReceiver, appFilter, Context.RECEIVER_NOT_EXPORTED)
+                    } else {
+                        @Suppress("UnspecifiedRegisterReceiverFlag")
+                        registerReceiver(appControlReceiver, appFilter)
+                    }
+                    isAppReceiverRegistered = true
+                } catch (_: Throwable) {
                 }
-                isReceiverRegistered = true
-            } catch (_: Throwable) {
             }
         }
 
-        private fun unregisterControlReceiver() {
-            if (!isReceiverRegistered) return
-            try {
-                unregisterReceiver(unlockAndControlReceiver)
-            } catch (_: Throwable) {
-            } finally {
-                isReceiverRegistered = false
+        private fun unregisterReceivers() {
+            if (isSystemReceiverRegistered) {
+                try {
+                    unregisterReceiver(systemScreenReceiver)
+                } catch (_: Throwable) {
+                } finally {
+                    isSystemReceiverRegistered = false
+                }
+            }
+            if (isAppReceiverRegistered) {
+                try {
+                    unregisterReceiver(appControlReceiver)
+                } catch (_: Throwable) {
+                } finally {
+                    isAppReceiverRegistered = false
+                }
             }
         }
 
@@ -346,6 +524,7 @@ class ParallaxWallpaperService : WallpaperService() {
         const val ACTION_PREVIEW_WALLPAPER = "com.depthshift.wallpaper.ACTION_PREVIEW_WALLPAPER"
         const val ACTION_CONFIG_CHANGED = "com.depthshift.wallpaper.ACTION_CONFIG_CHANGED"
         const val EXTRA_WALLPAPER_ID = "extra_wallpaper_id"
+        const val EXTRA_TARGET_SCREEN = "extra_target_screen"
 
         private const val MAX_TILT_RADIANS = 0.35f
         private const val LOW_PASS_ALPHA = 0.18f

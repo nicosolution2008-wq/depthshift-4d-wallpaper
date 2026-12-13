@@ -102,6 +102,10 @@ class WallpaperAdapter(
     }
 
     private fun refreshGridVideoPool() {
+        if (!prefs.isGridLivePreviewEnabled()) {
+            attachedGridHolders.forEach { it.releaseVideoPreview() }
+            return
+        }
         var activeCount = 0
         for (holder in attachedGridHolders) {
             if (holder.canStreamLiveVideo() && activeCount < MAX_ACTIVE_GRID_PLAYERS) {

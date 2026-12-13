@@ -1,23 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">DepthShift 4D</string>
+    <string name="home_service_label">DepthShift 4D (Home)</string>
+    <string name="lock_service_label">DepthShift 4D (Lock Screen)</string>
     <string name="app_subtitle">Live 4D Loops &amp; Motion Wallpapers</string>
-    <string name="wallpaper_description">4D depth parallax &amp; Boom unlock live wallpaper powered by Media3 ExoPlayer and OpenGL ES 2.0.</string>
+    <string name="wallpaper_description">Home Screen 4D depth parallax &amp; live MP4 wallpaper powered by Media3 ExoPlayer and OpenGL ES 2.0.</string>
+    <string name="wallpaper_lock_description">Independent Lock Screen 4D live MP4 wallpaper so Lock &amp; Home stay separate.</string>
 
     <string name="nav_home">Home</string>
     <string name="nav_new">4D Drops</string>
     <string name="nav_downloads">Library</string>
     <string name="nav_effects">Studio</string>
 
-    <string name="btn_set_live_wallpaper">Set Live Wallpaper</string>
+    <string name="btn_settings">Settings</string>
+    <string name="btn_set_live_wallpaper">Set Wallpaper</string>
     <string name="btn_set_live_short">Set Live</string>
-    <string name="btn_test_next">Switch Next 4D</string>
-    <string name="btn_test_boom">Boom Test</string>
+    <string name="btn_test_next">Switch Next Now</string>
     <string name="btn_add_custom">Import Photos / MP4 Videos</string>
     <string name="btn_back">Back</string>
+    <string name="btn_set_home">Set Home</string>
+    <string name="btn_set_lock">Set Lock</string>
+    <string name="btn_select_all">Enable All 27</string>
+
     <string name="hero_badge">FEATURED 4D LOOP</string>
     <string name="hero_cta">Open 3D Preview</string>
-    <string name="hero_sub">Move phone to shift 4D depth • Auto-plays on unlock</string>
+    <string name="hero_sub">Move phone to shift 4D depth • Smooth 60fps loop</string>
 
     <string name="chip_all">All</string>
     <string name="cat_anime">Anime</string>
@@ -27,31 +34,72 @@
     <string name="cat_custom">Custom</string>
 
     <string name="new_tab_title">Featured 4D Drops</string>
-    <string name="new_tab_subtitle">Hand-picked looping MP4 wallpapers with Boom unlock physics</string>
-    <string name="downloads_title">Active Rotation &amp; Custom Media</string>
-    <string name="downloads_subtitle">Checked wallpapers cycle automatically on every unlock</string>
-    <string name="effects_title">4D Motion Studio</string>
-    <string name="effects_subtitle">Customize gyroscope parallax depth, unlock entrance burst, and categories</string>
+    <string name="new_tab_subtitle">Hand-picked looping MP4 wallpapers with 3D tilt depth</string>
+    <string name="downloads_title">My Rotation &amp; Custom Media</string>
+    <string name="downloads_subtitle">Checked wallpapers rotate automatically when Auto-Switch is enabled</string>
 
-    <string name="section_effects">4D Motion &amp; Unlock Physics</string>
-    <string name="label_parallax_intensity">3D / 4D Tilt Depth</string>
-    <string name="label_unlock_style">Unlock Entrance Style</string>
+    <!-- Easy Beginner-Friendly Studio -->
+    <string name="effects_title">Easy 4D Studio</string>
+    <string name="effects_subtitle">Simple 1-tap presets, separate Home &amp; Lock wallpapers, and auto-switch controls</string>
+    <string name="studio_active_screens">Active Home &amp; Lock Screens</string>
+    <string name="studio_home_label">Home Screen</string>
+    <string name="studio_lock_label">Lock Screen</string>
+    <string name="studio_quick_presets">1-Tap Motion Presets</string>
+    <string name="preset_smooth">Smooth 3D</string>
+    <string name="preset_max">Max 4D Pop</string>
+    <string name="preset_battery">Battery Saver</string>
+
+    <string name="section_effects">Fine-Tune 3D Motion</string>
+    <string name="label_parallax_intensity">3D Tilt Strength</string>
+    <string name="label_unlock_style">Unlock Entrance Motion</string>
+    <string name="style_zoom_burst">Pop In</string>
     <string name="style_slide_up">Slide Up</string>
-    <string name="style_zoom_burst">Zoom Burst</string>
     <string name="style_slide_side">Slide Side</string>
-    <string name="style_none">Off</string>
+    <string name="style_none">None</string>
     <string name="switch_auto_unlock">Auto-Switch on Every Unlock</string>
-    <string name="switch_particles">Ambient 4D Stardust Layer</string>
-    <string name="section_categories">Unlock Rotation Categories</string>
+    <string name="switch_particles">4D Floating Stardust Sparkles</string>
+    <string name="section_categories">Auto-Switch Categories</string>
 
-    <string name="badge_boom">BOOM 4D</string>
+    <!-- Settings Screen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_subtitle">Manage Home vs. Lock screen behavior, unlock auto-switch, and performance</string>
+    <string name="settings_apply_section">Default Apply Screen</string>
+    <string name="settings_apply_desc">Choose where wallpapers apply when you tap Set Wallpaper</string>
+    <string name="target_ask">Ask Every Time</string>
+    <string name="target_home">Home Screen Only</string>
+    <string name="target_lock">Lock Screen Only</string>
+    <string name="target_both">Both Screens</string>
+
+    <string name="settings_autoswitch_section">Unlock Auto-Switch</string>
+    <string name="settings_autoswitch_target_label">Which screen changes on unlock?</string>
+    <string name="settings_perf_section">Performance &amp; Storage</string>
+    <string name="switch_grid_live_preview">Live Video Previews in Grid</string>
+    <string name="btn_clear_cache">Clear Temporary Video Cache</string>
+    <string name="btn_reset_defaults">Reset Settings to Default</string>
+
+    <!-- Apply Dialog -->
+    <string name="dialog_apply_title">Where do you want to set \"%1$s\"?</string>
+    <string name="dialog_opt_home">Home Screen Only (keeps Lock separate)</string>
+    <string name="dialog_opt_lock">Lock Screen Only (keeps Home separate)</string>
+    <string name="dialog_opt_both">Both Home &amp; Lock Screens</string>
+
+    <string name="badge_boom">4D LIVE</string>
     <string name="badge_live">LIVE MP4</string>
     <string name="badge_3d">3D</string>
 
     <string name="remove_custom">Remove</string>
-    <string name="empty_wallpapers">No wallpapers in this category yet. Import your own MP4s or check Library.</string>
-    <string name="toast_next_triggered">Switched to next 4D wallpaper with Boom effect</string>
-    <string name="toast_applied_now">Selected %1$s for your 4D Live Wallpaper</string>
+    <string name="empty_wallpapers">No wallpapers in this category yet. Tap Enable All or import your own MP4s.</string>
+    <string name="toast_next_triggered">Switched to next wallpaper: %1$s</string>
+    <string name="toast_applied_home_instant">Home Screen updated to %1$s</string>
+    <string name="toast_applied_lock_instant">Lock Screen updated to %1$s</string>
+    <string name="toast_applied_both_instant">Home &amp; Lock updated to %1$s</string>
+    <string name="toast_pick_home_hint">Tap \"Set wallpaper\" and choose \"Home screen\"</string>
+    <string name="toast_pick_lock_hint">Tap \"Set wallpaper\" and choose \"Lock screen\"</string>
+    <string name="toast_pick_both_hint">Tap \"Set wallpaper\" and choose \"Home and lock screens\"</string>
+    <string name="toast_applied_now">Selected %1$s</string>
     <string name="toast_custom_added">Added %1$d custom wallpaper(s)</string>
+    <string name="toast_cache_cleared">Cleared temporary video cache</string>
+    <string name="toast_settings_reset">Settings restored to defaults</string>
+    <string name="toast_all_enabled">All 27 wallpapers enabled for rotation</string>
     <string name="toast_wallpaper_picker_error">Could not open live wallpaper picker</string>
 </resources>

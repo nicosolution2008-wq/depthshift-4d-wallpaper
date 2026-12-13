@@ -11,6 +11,7 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import java.io.File
@@ -34,10 +35,27 @@ object ExoCacheProvider {
         }
     }
 
-    /**
-     * Local assets and content:// URIs stream directly via DefaultDataSource with zero disk cache copy;
-     * remote HTTP(S) videos automatically use SimpleCache.
-     */
+    fun clearCache(context: Context) {
+        synchronized(this) {
+            try {
+                simpleCache?.release()
+            } catch (_: Exception) {
+            }
+            simpleCache = null
+            try {
+                File(context.applicationContext.cacheDir, "depthshift_exo_cache").deleteRecursively()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun buildRenderersFactory(appContext: Context): DefaultRenderersFactory {
+        // Enable software/secondary H.264 decoder fallback so concurrent Home + Lock + Preview
+        // engines never freeze when hardware MediaCodec instances are busy.
+        return DefaultRenderersFactory(appContext)
+            .setEnableDecoderFallback(true)
+    }
+
     fun buildPlayerFor(context: Context, item: WallpaperItem): ExoPlayer {
         val appContext = context.applicationContext
         return if (item.mediaType == MediaType.REMOTE_VIDEO && item.basePath.startsWith("http")) {
@@ -46,7 +64,7 @@ object ExoCacheProvider {
             val localFactory = DefaultDataSource.Factory(appContext)
             val mediaSourceFactory = DefaultMediaSourceFactory(appContext)
                 .setDataSourceFactory(localFactory)
-            ExoPlayer.Builder(appContext)
+            ExoPlayer.Builder(appContext, buildRenderersFactory(appContext))
                 .setMediaSourceFactory(mediaSourceFactory)
                 .build()
         }
@@ -68,7 +86,7 @@ object ExoCacheProvider {
         val mediaSourceFactory = DefaultMediaSourceFactory(appContext)
             .setDataSourceFactory(cacheDataSourceFactory)
 
-        return ExoPlayer.Builder(appContext)
+        return ExoPlayer.Builder(appContext, buildRenderersFactory(appContext))
             .setMediaSourceFactory(mediaSourceFactory)
             .build()
     }

@@ -1,9 +1,6 @@
 package com.depthshift.wallpaper
 
-import android.app.WallpaperManager
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -12,7 +9,6 @@ import android.opengl.GLSurfaceView
 import android.os.Bundle
 import android.view.MotionEvent
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 import kotlin.math.atan2
@@ -57,12 +53,11 @@ class WallpaperDetailActivity : AppCompatActivity(), SensorEventListener {
         val tvDetailTitle: TextView = findViewById(R.id.tvDetailTitle)
         val tvDetailBadge: TextView = findViewById(R.id.tvDetailBadge)
         val btnBack: MaterialButton = findViewById(R.id.btnBack)
-        val btnTestBoomDetail: MaterialButton = findViewById(R.id.btnTestBoomDetail)
         val btnApplyNow: MaterialButton = findViewById(R.id.btnApplyNow)
 
         tvDetailTitle.text = item.title
         tvDetailBadge.text = when {
-            item.isVideo -> "${item.category} • BOOM 4D MP4"
+            item.isVideo -> "${item.category} • 4D LIVE MP4"
             item.foregroundPath != null -> "${item.category} • 4D CUTOUT + DEPTH"
             item.depthPath != null -> "${item.category} • 3D AI DEPTH"
             else -> "${item.category} • HD"
@@ -99,8 +94,13 @@ class WallpaperDetailActivity : AppCompatActivity(), SensorEventListener {
         activeSensorType = activeSensor?.type ?: Sensor.TYPE_ROTATION_VECTOR
 
         btnBack.setOnClickListener { finish() }
-        btnTestBoomDetail.setOnClickListener { renderer.playBoomFromStart() }
-        btnApplyNow.setOnClickListener { applyWallpaperNow(item) }
+        btnApplyNow.setOnClickListener {
+            WallpaperApplyHelper.applyWithChoice(
+                activity = this,
+                prefs = prefs,
+                item = item
+            )
+        }
     }
 
     override fun onResume() {
@@ -210,37 +210,6 @@ class WallpaperDetailActivity : AppCompatActivity(), SensorEventListener {
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
-    }
-
-    private fun applyWallpaperNow(item: WallpaperItem) {
-        prefs.setWallpaperEnabled(item.id, true)
-        prefs.setCategoryEnabled(item.category, true)
-        prefs.setLastShownId(item.id)
-
-        try {
-            val previewIntent = Intent(ParallaxWallpaperService.ACTION_PREVIEW_WALLPAPER).apply {
-                setPackage(packageName)
-                putExtra(ParallaxWallpaperService.EXTRA_WALLPAPER_ID, item.id)
-            }
-            sendBroadcast(previewIntent)
-        } catch (_: Exception) {
-        }
-
-        try {
-            val pickerIntent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).apply {
-                putExtra(
-                    WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
-                    ComponentName(this@WallpaperDetailActivity, ParallaxWallpaperService::class.java)
-                )
-            }
-            startActivity(pickerIntent)
-        } catch (_: Exception) {
-            Toast.makeText(
-                this,
-                getString(R.string.toast_applied_now, item.title),
-                Toast.LENGTH_SHORT
-            ).show()
-        }
     }
 
     companion object {

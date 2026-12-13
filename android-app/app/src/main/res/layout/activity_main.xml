@@ -10,24 +10,24 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Sleek AMOLED Header keeping user-approved App Icon -->
+        <!-- Sleek AMOLED Header with App Icon, "Settings" option at the top, and "Set Live" -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@color/amoled_bg"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="16dp"
+            android:paddingStart="12dp"
             android:paddingTop="14dp"
-            android:paddingEnd="16dp"
+            android:paddingEnd="12dp"
             android:paddingBottom="10dp">
 
             <com.google.android.material.card.MaterialCardView
-                android:layout_width="42dp"
-                android:layout_height="42dp"
-                android:layout_marginEnd="11dp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginEnd="9dp"
                 app:cardBackgroundColor="@color/surface_card"
-                app:cardCornerRadius="12dp"
+                app:cardCornerRadius="11dp"
                 app:cardElevation="0dp"
                 app:strokeColor="#4000E5FF"
                 app:strokeWidth="1dp">
@@ -50,38 +50,66 @@
                     android:id="@+id/tvAppTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
                     android:text="@string/app_name"
                     android:textColor="@color/text_primary"
-                    android:textSize="20sp"
+                    android:textSize="17sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvSelectionCount"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
                     android:textColor="@color/accent_cyan"
-                    android:textSize="11sp"
+                    android:textSize="10sp"
                     android:textStyle="bold" />
             </LinearLayout>
+
+            <!-- New Top "Settings" Option -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTopSettings"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginEnd="6dp"
+                android:minWidth="0dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="11dp"
+                android:text="@string/btn_settings"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/surface_card"
+                app:cornerRadius="18dp"
+                app:icon="@drawable/ic_settings_gear"
+                app:iconGravity="textStart"
+                app:iconPadding="4dp"
+                app:iconSize="14dp"
+                app:iconTint="@color/accent_cyan"
+                app:strokeColor="@color/divider_subtle" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSetWallpaperTop"
                 android:layout_width="wrap_content"
-                android:layout_height="40dp"
+                android:layout_height="36dp"
                 android:minWidth="0dp"
-                android:paddingStart="14dp"
-                android:paddingEnd="16dp"
+                android:paddingStart="11dp"
+                android:paddingEnd="12dp"
                 android:text="@string/btn_set_live_short"
                 android:textAllCaps="false"
                 android:textColor="@color/amoled_bg"
-                android:textSize="12sp"
+                android:textSize="11sp"
                 android:textStyle="bold"
                 app:backgroundTint="@color/accent_cyan"
-                app:cornerRadius="20dp"
+                app:cornerRadius="18dp"
                 app:icon="@drawable/ic_bolt_4d"
                 app:iconGravity="textStart"
-                app:iconPadding="5dp"
-                app:iconSize="15dp"
+                app:iconPadding="3dp"
+                app:iconSize="13dp"
                 app:iconTint="@color/amoled_bg" />
 
         </LinearLayout>
@@ -284,7 +312,7 @@
 
             </LinearLayout>
 
-            <!-- 4D STUDIO & CONTROLS PAGE -->
+            <!-- EASY BEGINNER-FRIENDLY 4D STUDIO PAGE -->
             <androidx.core.widget.NestedScrollView
                 android:id="@+id/pageEffects"
                 android:layout_width="match_parent"
@@ -316,45 +344,11 @@
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
 
+                    <!-- Card 1: Separate Home Screen & Lock Screen Status -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
-                        android:orientation="horizontal">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnSetWallpaper"
-                            android:layout_width="0dp"
-                            android:layout_height="48dp"
-                            android:layout_marginEnd="6dp"
-                            android:layout_weight="1.2"
-                            android:text="@string/btn_set_live_wallpaper"
-                            android:textAllCaps="false"
-                            android:textColor="@color/amoled_bg"
-                            android:textSize="13sp"
-                            android:textStyle="bold"
-                            app:backgroundTint="@color/accent_cyan"
-                            app:cornerRadius="18dp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnTestNext"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="0dp"
-                            android:layout_height="48dp"
-                            android:layout_marginStart="6dp"
-                            android:layout_weight="1"
-                            android:text="@string/btn_test_next"
-                            android:textAllCaps="false"
-                            android:textColor="@color/accent_gold"
-                            android:textSize="13sp"
-                            app:cornerRadius="18dp"
-                            app:strokeColor="@color/accent_gold" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
                         android:background="@drawable/bg_card_rounded"
                         android:orientation="vertical"
                         android:padding="16dp">
@@ -362,7 +356,132 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/section_effects"
+                            android:text="@string/studio_active_screens"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <!-- Home Status Row -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/studio_home_label"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="11sp" />
+
+                                <TextView
+                                    android:id="@+id/tvStudioHomeCurrent"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textColor="@color/accent_cyan"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnSetWallpaper"
+                                android:layout_width="wrap_content"
+                                android:layout_height="38dp"
+                                android:minWidth="0dp"
+                                android:paddingStart="14dp"
+                                android:paddingEnd="14dp"
+                                android:text="@string/btn_set_home"
+                                android:textAllCaps="false"
+                                android:textColor="@color/amoled_bg"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                app:backgroundTint="@color/accent_cyan"
+                                app:cornerRadius="19dp" />
+                        </LinearLayout>
+
+                        <!-- Lock Status Row -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/studio_lock_label"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="11sp" />
+
+                                <TextView
+                                    android:id="@+id/tvStudioLockCurrent"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textColor="@color/accent_gold"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnStudioSetLock"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="38dp"
+                                android:minWidth="0dp"
+                                android:paddingStart="14dp"
+                                android:paddingEnd="14dp"
+                                android:text="@string/btn_set_lock"
+                                android:textAllCaps="false"
+                                android:textColor="@color/accent_gold"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                app:cornerRadius="19dp"
+                                app:strokeColor="@color/accent_gold" />
+                        </LinearLayout>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnTestNext"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp"
+                            android:layout_marginTop="14dp"
+                            android:text="@string/btn_test_next"
+                            android:textAllCaps="false"
+                            android:textColor="@color/accent_cyan"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="18dp"
+                            app:strokeColor="@color/accent_cyan" />
+                    </LinearLayout>
+
+                    <!-- Card 2: 1-Tap Quick Presets + Easy 3D Motion Tuning -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_card_rounded"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/studio_quick_presets"
                             android:textColor="@color/text_primary"
                             android:textSize="16sp"
                             android:textStyle="bold" />
@@ -370,7 +489,66 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
+                            android:layout_marginTop="10dp"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnPresetSmooth"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_marginEnd="4dp"
+                                android:layout_weight="1"
+                                android:paddingStart="4dp"
+                                android:paddingEnd="4dp"
+                                android:text="@string/preset_smooth"
+                                android:textAllCaps="false"
+                                android:textColor="@color/text_primary"
+                                android:textSize="11sp"
+                                android:textStyle="bold"
+                                app:cornerRadius="14dp"
+                                app:strokeColor="@color/divider_subtle" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnPresetMax"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_marginStart="4dp"
+                                android:layout_marginEnd="4dp"
+                                android:layout_weight="1"
+                                android:paddingStart="4dp"
+                                android:paddingEnd="4dp"
+                                android:text="@string/preset_max"
+                                android:textAllCaps="false"
+                                android:textColor="@color/accent_cyan"
+                                android:textSize="11sp"
+                                android:textStyle="bold"
+                                app:cornerRadius="14dp"
+                                app:strokeColor="@color/accent_cyan" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnPresetBattery"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_marginStart="4dp"
+                                android:layout_weight="1"
+                                android:paddingStart="4dp"
+                                android:paddingEnd="4dp"
+                                android:text="@string/preset_battery"
+                                android:textAllCaps="false"
+                                android:textColor="@color/accent_gold"
+                                android:textSize="11sp"
+                                android:textStyle="bold"
+                                app:cornerRadius="14dp"
+                                app:strokeColor="@color/accent_gold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
@@ -406,7 +584,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
+                            android:layout_marginTop="6dp"
                             android:text="@string/label_unlock_style"
                             android:textColor="@color/text_secondary"
                             android:textSize="13sp" />
@@ -474,43 +652,76 @@
                         </com.google.android.material.chip.ChipGroup>
 
                         <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/switchAutoUnlock"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:text="@string/switch_auto_unlock"
-                            android:textColor="@color/text_primary" />
-
-                        <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/switchParticles"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
                             android:text="@string/switch_particles"
                             android:textColor="@color/text_primary" />
 
                     </LinearLayout>
 
+                    <!-- Card 3: Auto-Switch on Every Unlock & Categories -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
+                        android:layout_marginTop="14dp"
                         android:background="@drawable/bg_card_rounded"
                         android:orientation="vertical"
                         android:padding="16dp">
 
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/section_categories"
+                                android:textColor="@color/text_primary"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnEnableAllStudio"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="34dp"
+                                android:minWidth="0dp"
+                                android:paddingStart="12dp"
+                                android:paddingEnd="12dp"
+                                android:text="@string/btn_select_all"
+                                android:textAllCaps="false"
+                                android:textColor="@color/accent_cyan"
+                                android:textSize="11sp"
+                                android:textStyle="bold"
+                                app:cornerRadius="17dp"
+                                app:strokeColor="@color/accent_cyan" />
+                        </LinearLayout>
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/switchAutoUnlock"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="@string/switch_auto_unlock"
+                            android:textColor="@color/text_primary" />
+
                         <TextView
+                            android:id="@+id/tvStudioUnlockStatus"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/section_categories"
-                            android:textColor="@color/text_primary"
-                            android:textSize="16sp"
-                            android:textStyle="bold" />
+                            android:layout_marginBottom="6dp"
+                            android:textColor="@color/accent_cyan"
+                            android:textSize="12sp" />
 
                         <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/switchAnime"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
                             android:text="@string/cat_anime"
                             android:textColor="@color/text_primary" />
 

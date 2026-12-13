@@ -41,12 +41,63 @@ class WallpaperPrefs(context: Context) {
         }
     }
 
-    fun getLastShownId(): String? {
-        return prefs.getString(KEY_LAST_SHOWN_ID, null)
+    fun enableAllWallpapers() {
+        val editor = prefs.edit().remove(KEY_DISABLED_IDS)
+        WallpaperItem.ALL_CATEGORIES.forEach { cat ->
+            editor.putBoolean(KEY_CAT_PREFIX + cat, true)
+        }
+        editor.apply()
     }
 
+    // Separate Home Screen vs Lock Screen wallpaper IDs so setting one NEVER overwrites the other
+    fun getHomeWallpaperId(): String? {
+        return prefs.getString(KEY_HOME_WALLPAPER_ID, null)
+            ?: prefs.getString(KEY_LAST_SHOWN_ID, null)
+    }
+
+    fun setHomeWallpaperId(id: String) {
+        prefs.edit()
+            .putString(KEY_HOME_WALLPAPER_ID, id)
+            .putString(KEY_LAST_SHOWN_ID, id)
+            .apply()
+    }
+
+    fun getLockWallpaperId(): String? {
+        return prefs.getString(KEY_LOCK_WALLPAPER_ID, null)
+            ?: prefs.getString(KEY_HOME_WALLPAPER_ID, null)
+            ?: prefs.getString(KEY_LAST_SHOWN_ID, null)
+    }
+
+    fun setLockWallpaperId(id: String) {
+        prefs.edit().putString(KEY_LOCK_WALLPAPER_ID, id).apply()
+    }
+
+    fun hasSeparateHomeAndLock(): Boolean {
+        val home = prefs.getString(KEY_HOME_WALLPAPER_ID, null)
+        val lock = prefs.getString(KEY_LOCK_WALLPAPER_ID, null)
+        return !home.isNullOrBlank() && !lock.isNullOrBlank() && home != lock
+    }
+
+    fun getLastShownId(): String? = getHomeWallpaperId()
+
     fun setLastShownId(id: String) {
-        prefs.edit().putString(KEY_LAST_SHOWN_ID, id).apply()
+        setHomeWallpaperId(id)
+    }
+
+    fun getDefaultApplyTarget(): Int {
+        return prefs.getInt(KEY_DEFAULT_APPLY_TARGET, TARGET_ASK)
+    }
+
+    fun setDefaultApplyTarget(target: Int) {
+        prefs.edit().putInt(KEY_DEFAULT_APPLY_TARGET, target).apply()
+    }
+
+    fun getAutoSwitchTarget(): Int {
+        return prefs.getInt(KEY_AUTO_SWITCH_TARGET, TARGET_HOME)
+    }
+
+    fun setAutoSwitchTarget(target: Int) {
+        prefs.edit().putInt(KEY_AUTO_SWITCH_TARGET, target).apply()
     }
 
     fun getParallaxIntensity(): Float {
@@ -79,6 +130,27 @@ class WallpaperPrefs(context: Context) {
 
     fun setParticlesEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_PARTICLES_ENABLED, enabled).apply()
+    }
+
+    fun isGridLivePreviewEnabled(): Boolean {
+        return prefs.getBoolean(KEY_GRID_LIVE_PREVIEW, true)
+    }
+
+    fun setGridLivePreviewEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_GRID_LIVE_PREVIEW, enabled).apply()
+    }
+
+    fun resetSettingsToDefaults() {
+        val customRaw = prefs.getString(KEY_CUSTOM_ITEMS, "[]")
+        val homeId = getHomeWallpaperId()
+        val lockId = getLockWallpaperId()
+        prefs.edit().clear()
+            .putString(KEY_CUSTOM_ITEMS, customRaw)
+            .apply {
+                if (homeId != null) putString(KEY_HOME_WALLPAPER_ID, homeId)
+                if (lockId != null) putString(KEY_LOCK_WALLPAPER_ID, lockId)
+            }
+            .apply()
     }
 
     fun getCustomWallpapers(): List<WallpaperItem> {
@@ -166,23 +238,42 @@ class WallpaperPrefs(context: Context) {
         }
     }
 
-    fun selectWallpaper(allItems: List<WallpaperItem>, advance: Boolean): WallpaperItem? {
+    fun selectWallpaperForScreen(
+        allItems: List<WallpaperItem>,
+        forLockScreen: Boolean,
+        advance: Boolean
+    ): WallpaperItem? {
         if (allItems.isEmpty()) return null
-        val eligible = getEligibleWallpapers(allItems).ifEmpty { allItems }
-        val lastId = getLastShownId()
+        val savedId = if (forLockScreen) getLockWallpaperId() else getHomeWallpaperId()
 
-        val chosen = if (!advance && lastId != null) {
-            eligible.firstOrNull { it.id == lastId } ?: eligible.first()
+        // When not advancing, strictly honor the user's explicit Home or Lock wallpaper choice
+        // even if its category filter was unchecked for rotation.
+        if (!advance && !savedId.isNullOrBlank()) {
+            val exact = allItems.firstOrNull { it.id == savedId }
+            if (exact != null) return exact
+        }
+
+        val eligible = getEligibleWallpapers(allItems).ifEmpty { allItems }
+        val chosen = if (!advance && savedId != null) {
+            eligible.firstOrNull { it.id == savedId } ?: eligible.first()
         } else if (eligible.size == 1) {
             eligible.first()
         } else {
-            val lastIdx = eligible.indexOfFirst { it.id == lastId }
+            val lastIdx = eligible.indexOfFirst { it.id == savedId }
             val nextIdx = if (lastIdx >= 0) (lastIdx + 1) % eligible.size else 0
             eligible[nextIdx]
         }
 
-        setLastShownId(chosen.id)
+        if (forLockScreen) {
+            setLockWallpaperId(chosen.id)
+        } else {
+            setHomeWallpaperId(chosen.id)
+        }
         return chosen
+    }
+
+    fun selectWallpaper(allItems: List<WallpaperItem>, advance: Boolean): WallpaperItem? {
+        return selectWallpaperForScreen(allItems, forLockScreen = false, advance = advance)
     }
 
     companion object {
@@ -190,15 +281,25 @@ class WallpaperPrefs(context: Context) {
         private const val KEY_CAT_PREFIX = "cat_enabled_"
         private const val KEY_DISABLED_IDS = "disabled_wallpaper_ids"
         private const val KEY_LAST_SHOWN_ID = "last_shown_wallpaper_id"
+        private const val KEY_HOME_WALLPAPER_ID = "home_wallpaper_id_v3"
+        private const val KEY_LOCK_WALLPAPER_ID = "lock_wallpaper_id_v3"
+        private const val KEY_DEFAULT_APPLY_TARGET = "default_apply_target_v3"
+        private const val KEY_AUTO_SWITCH_TARGET = "auto_switch_target_v3"
         private const val KEY_CUSTOM_ITEMS = "custom_wallpapers_json"
         private const val KEY_PARALLAX_INTENSITY = "parallax_intensity_v2"
         private const val KEY_ENTRANCE_STYLE = "entrance_style_v2"
         private const val KEY_AUTO_SWITCH = "auto_switch_on_unlock"
         private const val KEY_PARTICLES_ENABLED = "ambient_particles_enabled"
+        private const val KEY_GRID_LIVE_PREVIEW = "grid_live_preview_enabled"
 
         const val ENTRANCE_SLIDE_UP = 0
         const val ENTRANCE_ZOOM_BURST = 1
         const val ENTRANCE_SLIDE_SIDE = 2
         const val ENTRANCE_NONE = 3
+
+        const val TARGET_ASK = 0
+        const val TARGET_HOME = 1
+        const val TARGET_LOCK = 2
+        const val TARGET_BOTH = 3
     }
 }

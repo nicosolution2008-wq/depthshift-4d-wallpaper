@@ -76,49 +76,22 @@
 
     </LinearLayout>
 
-    <!-- Bottom Action Pill Bar: Test Boom Unlock + Set Live Wallpaper -->
-    <LinearLayout
+    <!-- Single Clean Primary "Set Wallpaper" Button ("Boom Test" removed) -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnApplyNow"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="56dp"
         android:layout_gravity="bottom"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp"
-        android:paddingBottom="28dp">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnTestBoomDetail"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="54dp"
-            android:layout_marginEnd="10dp"
-            android:minWidth="0dp"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:text="@string/btn_test_boom"
-            android:textAllCaps="false"
-            android:textColor="@color/accent_gold"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            app:backgroundTint="@color/glass_surface"
-            app:cornerRadius="27dp"
-            app:strokeColor="@color/accent_gold" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnApplyNow"
-            android:layout_width="0dp"
-            android:layout_height="54dp"
-            android:layout_weight="1"
-            android:text="@string/btn_set_live_wallpaper"
-            android:textAllCaps="false"
-            android:textColor="@color/amoled_bg"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            app:backgroundTint="@color/accent_cyan"
-            app:cornerRadius="27dp"
-            app:elevation="8dp" />
-
-    </LinearLayout>
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="28dp"
+        android:text="@string/btn_set_live_wallpaper"
+        android:textAllCaps="false"
+        android:textColor="@color/amoled_bg"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        app:backgroundTint="@color/accent_cyan"
+        app:cornerRadius="28dp"
+        app:elevation="8dp" />
 
 </FrameLayout>
