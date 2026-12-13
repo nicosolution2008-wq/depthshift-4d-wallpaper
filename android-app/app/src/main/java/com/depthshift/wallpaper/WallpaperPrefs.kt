@@ -49,7 +49,6 @@ class WallpaperPrefs(context: Context) {
         editor.apply()
     }
 
-    // Separate Home Screen vs Lock Screen wallpaper IDs so setting one NEVER overwrites the other
     fun getHomeWallpaperId(): String? {
         return prefs.getString(KEY_HOME_WALLPAPER_ID, null)
             ?: prefs.getString(KEY_LAST_SHOWN_ID, null)
@@ -100,8 +99,40 @@ class WallpaperPrefs(context: Context) {
         prefs.edit().putInt(KEY_AUTO_SWITCH_TARGET, target).apply()
     }
 
+    fun isAutoSwitchEnabled(): Boolean {
+        return prefs.getBoolean(KEY_AUTO_SWITCH, true)
+    }
+
+    fun setAutoSwitchEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_SWITCH, enabled).apply()
+    }
+
+    fun isAutoSwitchLockEnabled(): Boolean {
+        return prefs.getBoolean(KEY_AUTO_SWITCH_LOCK, false)
+    }
+
+    fun setAutoSwitchLockEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_SWITCH_LOCK, enabled).apply()
+        // Sync target cleanly
+        val homeOn = isAutoSwitchEnabled()
+        val target = when {
+            homeOn && enabled -> TARGET_BOTH
+            enabled -> TARGET_LOCK
+            else -> TARGET_HOME
+        }
+        setAutoSwitchTarget(target)
+    }
+
+    fun isAutoNextOnCompleteEnabled(): Boolean {
+        return prefs.getBoolean(KEY_AUTO_NEXT_ON_COMPLETE, false)
+    }
+
+    fun setAutoNextOnCompleteEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_NEXT_ON_COMPLETE, enabled).apply()
+    }
+
     fun getParallaxIntensity(): Float {
-        return prefs.getFloat(KEY_PARALLAX_INTENSITY, 1.0f).coerceIn(0f, 2.0f)
+        return prefs.getFloat(KEY_PARALLAX_INTENSITY, 0.8f).coerceIn(0f, 2.0f)
     }
 
     fun setParallaxIntensity(intensity: Float) {
@@ -116,20 +147,13 @@ class WallpaperPrefs(context: Context) {
         prefs.edit().putInt(KEY_ENTRANCE_STYLE, style).apply()
     }
 
-    fun isAutoSwitchEnabled(): Boolean {
-        return prefs.getBoolean(KEY_AUTO_SWITCH, true)
-    }
-
-    fun setAutoSwitchEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_AUTO_SWITCH, enabled).apply()
-    }
-
     fun isParticlesEnabled(): Boolean {
-        return prefs.getBoolean(KEY_PARTICLES_ENABLED, true)
+        // Off by default to keep mobile GPU cool and zero-lag
+        return prefs.getBoolean(KEY_PARTICLES_V3, false)
     }
 
     fun setParticlesEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_PARTICLES_ENABLED, enabled).apply()
+        prefs.edit().putBoolean(KEY_PARTICLES_V3, enabled).apply()
     }
 
     fun isGridLivePreviewEnabled(): Boolean {
@@ -246,8 +270,6 @@ class WallpaperPrefs(context: Context) {
         if (allItems.isEmpty()) return null
         val savedId = if (forLockScreen) getLockWallpaperId() else getHomeWallpaperId()
 
-        // When not advancing, strictly honor the user's explicit Home or Lock wallpaper choice
-        // even if its category filter was unchecked for rotation.
         if (!advance && !savedId.isNullOrBlank()) {
             val exact = allItems.firstOrNull { it.id == savedId }
             if (exact != null) return exact
@@ -285,11 +307,13 @@ class WallpaperPrefs(context: Context) {
         private const val KEY_LOCK_WALLPAPER_ID = "lock_wallpaper_id_v3"
         private const val KEY_DEFAULT_APPLY_TARGET = "default_apply_target_v3"
         private const val KEY_AUTO_SWITCH_TARGET = "auto_switch_target_v3"
+        private const val KEY_AUTO_SWITCH_LOCK = "auto_switch_lock_v3"
+        private const val KEY_AUTO_NEXT_ON_COMPLETE = "auto_next_on_complete_v3"
         private const val KEY_CUSTOM_ITEMS = "custom_wallpapers_json"
         private const val KEY_PARALLAX_INTENSITY = "parallax_intensity_v2"
         private const val KEY_ENTRANCE_STYLE = "entrance_style_v2"
         private const val KEY_AUTO_SWITCH = "auto_switch_on_unlock"
-        private const val KEY_PARTICLES_ENABLED = "ambient_particles_enabled"
+        private const val KEY_PARTICLES_V3 = "ambient_particles_enabled_v3"
         private const val KEY_GRID_LIVE_PREVIEW = "grid_live_preview_enabled"
 
         const val ENTRANCE_SLIDE_UP = 0

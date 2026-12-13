@@ -512,6 +512,7 @@ class WallpaperAdapter(
     companion object {
         private const val VIEW_TYPE_HERO = 0
         private const val VIEW_TYPE_GRID = 1
-        private const val MAX_ACTIVE_GRID_PLAYERS = 2
+        // Limit to 1 live grid decoder (+1 Hero = max 2 concurrent) so scrolling never lags the phone
+        private const val MAX_ACTIVE_GRID_PLAYERS = 1
     }
 }

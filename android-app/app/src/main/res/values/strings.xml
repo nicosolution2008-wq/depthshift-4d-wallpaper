@@ -8,7 +8,7 @@
     <string name="wallpaper_lock_description">Independent Lock Screen 4D live MP4 wallpaper so Lock &amp; Home stay separate.</string>
 
     <string name="nav_home">Home</string>
-    <string name="nav_new">4D Drops</string>
+    <string name="nav_upload">Upload</string>
     <string name="nav_downloads">Library</string>
     <string name="nav_effects">Studio</string>
 
@@ -24,7 +24,7 @@
 
     <string name="hero_badge">FEATURED 4D LOOP</string>
     <string name="hero_cta">Open 3D Preview</string>
-    <string name="hero_sub">Move phone to shift 4D depth • Smooth 60fps loop</string>
+    <string name="hero_sub">Move phone to shift 4D depth • Smooth playback</string>
 
     <string name="chip_all">All</string>
     <string name="cat_anime">Anime</string>
@@ -33,8 +33,15 @@
     <string name="cat_nature">Nature</string>
     <string name="cat_custom">Custom</string>
 
-    <string name="new_tab_title">Featured 4D Drops</string>
-    <string name="new_tab_subtitle">Hand-picked looping MP4 wallpapers with 3D tilt depth</string>
+    <!-- Upload Section -->
+    <string name="upload_title">Upload Your Wallpaper</string>
+    <string name="upload_subtitle">Pick your own photo or MP4 — we check quality, resolution &amp; size before saving</string>
+    <string name="upload_rules_title">Quality Requirements</string>
+    <string name="upload_rules_desc">• Minimum 540px HD resolution (1080p recommended)\n• MP4 videos under 60 seconds and 45 MB (zero phone lag)\n• Corrupted or blurry files are blocked automatically</string>
+    <string name="btn_upload_pick">Choose Photo or MP4 to Check</string>
+    <string name="btn_upload_confirm">Save &amp; Add to My Wallpapers</string>
+    <string name="upload_empty_hint">No file checked yet. Tap above to test and upload your wallpaper.</string>
+
     <string name="downloads_title">My Rotation &amp; Custom Media</string>
     <string name="downloads_subtitle">Checked wallpapers rotate automatically when Auto-Switch is enabled</string>
 
@@ -56,13 +63,15 @@
     <string name="style_slide_up">Slide Up</string>
     <string name="style_slide_side">Slide Side</string>
     <string name="style_none">None</string>
-    <string name="switch_auto_unlock">Auto-Switch on Every Unlock</string>
+    <string name="switch_auto_unlock">Auto-Switch Home on Unlock</string>
+    <string name="switch_auto_lock">Auto-Switch Lock Screen on Unlock</string>
+    <string name="switch_auto_next_complete">Auto-Switch When Wallpaper Finishes</string>
     <string name="switch_particles">4D Floating Stardust Sparkles</string>
     <string name="section_categories">Auto-Switch Categories</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
-    <string name="settings_subtitle">Manage Home vs. Lock screen behavior, unlock auto-switch, and performance</string>
+    <string name="settings_subtitle">Manage Home vs. Lock screen behavior, auto-switch, performance &amp; app upgrades</string>
     <string name="settings_apply_section">Default Apply Screen</string>
     <string name="settings_apply_desc">Choose where wallpapers apply when you tap Set Wallpaper</string>
     <string name="target_ask">Ask Every Time</string>
@@ -70,12 +79,21 @@
     <string name="target_lock">Lock Screen Only</string>
     <string name="target_both">Both Screens</string>
 
-    <string name="settings_autoswitch_section">Unlock Auto-Switch</string>
-    <string name="settings_autoswitch_target_label">Which screen changes on unlock?</string>
+    <string name="settings_autoswitch_section">Auto-Switch &amp; Lock Options</string>
+    <string name="btn_system_lock_settings">Open Phone Auto-Lock &amp; Display Settings</string>
     <string name="settings_perf_section">Performance &amp; Storage</string>
     <string name="switch_grid_live_preview">Live Video Previews in Grid</string>
     <string name="btn_clear_cache">Clear Temporary Video Cache</string>
     <string name="btn_reset_defaults">Reset Settings to Default</string>
+
+    <!-- App Upgrade Section at the End of Settings -->
+    <string name="settings_upgrade_section">App Upgrade</string>
+    <string name="btn_check_upgrade">Check for Upgrade</string>
+    <string name="btn_install_upgrade">Download &amp; Upgrade Now</string>
+    <string name="upgrade_idle">Tap to check GitHub Releases for a newer DepthShift 4D version.</string>
+    <string name="upgrade_checking">Checking for new version…</string>
+    <string name="upgrade_downloading">Downloading upgrade (%1$d%%)…</string>
+    <string name="upgrade_allow_unknown">Allow \"Install unknown apps\" for DepthShift 4D, then tap again.</string>
 
     <!-- Apply Dialog -->
     <string name="dialog_apply_title">Where do you want to set \"%1$s\"?</string>
@@ -88,7 +106,7 @@
     <string name="badge_3d">3D</string>
 
     <string name="remove_custom">Remove</string>
-    <string name="empty_wallpapers">No wallpapers in this category yet. Tap Enable All or import your own MP4s.</string>
+    <string name="empty_wallpapers">No wallpapers in this category yet. Tap Enable All or upload your own MP4s.</string>
     <string name="toast_next_triggered">Switched to next wallpaper: %1$s</string>
     <string name="toast_applied_home_instant">Home Screen updated to %1$s</string>
     <string name="toast_applied_lock_instant">Lock Screen updated to %1$s</string>
@@ -98,6 +116,7 @@
     <string name="toast_pick_both_hint">Tap \"Set wallpaper\" and choose \"Home and lock screens\"</string>
     <string name="toast_applied_now">Selected %1$s</string>
     <string name="toast_custom_added">Added %1$d custom wallpaper(s)</string>
+    <string name="toast_upload_saved">Uploaded %1$s to Custom wallpapers!</string>
     <string name="toast_cache_cleared">Cleared temporary video cache</string>
     <string name="toast_settings_reset">Settings restored to defaults</string>
     <string name="toast_all_enabled">All 27 wallpapers enabled for rotation</string>

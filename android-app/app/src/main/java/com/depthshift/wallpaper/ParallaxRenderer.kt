@@ -95,13 +95,19 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private var engineStartMs = SystemClock.uptimeMillis()
 
     @Volatile
-    private var parallaxIntensity = 1.0f
+    private var parallaxIntensity = 0.8f
 
     @Volatile
     private var entranceStyle = WallpaperPrefs.ENTRANCE_ZOOM_BURST
 
     @Volatile
-    private var particlesEnabled = true
+    private var particlesEnabled = false
+
+    @Volatile
+    private var autoNextOnComplete = false
+
+    @Volatile
+    private var onVideoCompletedListener: (() -> Unit)? = null
 
     @Volatile
     private var currentWallpaper: WallpaperItem? = null
@@ -124,7 +130,6 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
     @Volatile
     private var videoSessionId = 0L
 
-    // Atomic frame counter eliminates the boolean overwrite race that caused SurfaceTexture freezes
     private val pendingVideoFrames = AtomicInteger(0)
 
     @Volatile
@@ -134,18 +139,35 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private var videoPausedByVisibility = false
 
     private var recoveryAttempts = 0
+    private var completionFiredForItemId: String? = null
 
     fun getCurrentWallpaperId(): String? = currentWallpaper?.id
+
+    fun setOnVideoCompletedListener(listener: (() -> Unit)?) {
+        onVideoCompletedListener = listener
+    }
 
     fun setTilt(x: Float, y: Float) {
         targetTiltX = x.coerceIn(-1f, 1f)
         targetTiltY = y.coerceIn(-1f, 1f)
     }
 
-    fun updateEffectSettings(intensity: Float, style: Int, particles: Boolean) {
+    fun updateEffectSettings(
+        intensity: Float,
+        style: Int,
+        particles: Boolean,
+        autoNextOnEnd: Boolean = false
+    ) {
         parallaxIntensity = intensity.coerceIn(0f, 2.0f)
         entranceStyle = style
         particlesEnabled = particles
+        autoNextOnComplete = autoNextOnEnd
+        mainHandler.post {
+            try {
+                exoPlayer?.repeatMode = if (autoNextOnEnd) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ONE
+            } catch (_: Exception) {
+            }
+        }
     }
 
     fun triggerEntranceAnimation() {
@@ -193,12 +215,11 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
             val item = currentWallpaper ?: return@postDelayed
             if (!item.isVideo || !isSurfaceReady || pendingWallpaper != null) return@postDelayed
             val now = SystemClock.uptimeMillis()
-            // If no video frame arrived within 1.1s of waking up, heal stalled OEM MediaCodec automatically
-            if (scheduledSession == videoSessionId && now - lastFrameTimestampMs > 1200L) {
+            if (scheduledSession == videoSessionId && now - lastFrameTimestampMs > 1400L) {
                 pendingWallpaper = item
                 pendingTriggerEntrance = restartFromZero
             }
-        }, 1100L)
+        }, 1200L)
     }
 
     private fun ensurePlayerRunningOnMain(restartFromZero: Boolean) {
@@ -208,7 +229,6 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
             val player = exoPlayer
             if (player == null) {
-                // Player was lost or not yet created -> trigger clean GL reload if no load is pending
                 if (pendingWallpaper == null && isSurfaceReady) {
                     pendingWallpaper = item
                     pendingTriggerEntrance = restartFromZero
@@ -216,6 +236,7 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 return
             }
 
+            player.repeatMode = if (autoNextOnComplete) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ONE
             when (player.playbackState) {
                 Player.STATE_IDLE -> {
                     player.prepare()
@@ -265,7 +286,6 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         try {
-            // Release any stale SurfaceTexture/ExoPlayer bound to a previous destroyed EGL context
             releaseVideoPlayer()
 
             GLES20.glClearColor(0.0f, 0.0f, 0.0f, 1.0f)
@@ -330,11 +350,7 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
             val eased = 1f - inv * inv * inv
 
             if (isVideoMode && videoProgram != 0 && videoTexId != 0) {
-                val drewVideo = drawVideoFrame(eased)
-                if (!drewVideo && hasBaseTex && bgProgram != 0 && baseTexId != 0) {
-                    // Instant fallback cover during codec warm-up so screen is never blank
-                    drawDepthBackground(eased)
-                }
+                drawVideoFrame(eased)
             } else if (hasBaseTex && bgProgram != 0 && baseTexId != 0) {
                 drawDepthBackground(eased)
                 if (hasFgTex && fgProgram != 0 && fgTexId != 0) {
@@ -503,7 +519,7 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
         }
 
         val uvScale = computeCenterCropUvScale(videoWidth, videoHeight)
-        val totalZoom = (1.06f + 0.04f * parallaxIntensity) * boomZoom
+        val totalZoom = (1.04f + 0.03f * parallaxIntensity) * boomZoom
 
         GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(videoProgram, "uTexMatrix"), 1, false, videoTexMatrix, 0)
         GLES20.glUniform2f(GLES20.glGetUniformLocation(videoProgram, "uUvScale"), uvScale[0], uvScale[1])
@@ -564,31 +580,20 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
     private fun loadWallpaperOnGlThread(item: WallpaperItem, triggerEntrance: Boolean) {
         try {
-            releaseVideoPlayer()
-            isVideoMode = false
-            hasDecodedFirstVideoFrame = false
             hasDepthTex = false
             hasFgTex = false
 
             if (item.isVideo) {
-                // Preload cover frame into baseTexId so there is never a black gap or dead frame
-                val coverBmp = WallpaperRepository.decodeThumbnail(context, item)
-                if (coverBmp != null) {
-                    baseWidth = coverBmp.width.coerceAtLeast(1)
-                    baseHeight = coverBmp.height.coerceAtLeast(1)
-                    baseTexId = uploadTexture2D(baseTexId, coverBmp)
-                    hasBaseTex = baseTexId != 0
-                    coverBmp.recycle()
-                } else {
-                    hasBaseTex = false
-                }
-
-                setupVideoOnGlThread(item)
+                // Fast, non-blocking GL transition: never decode bitmaps or tear down warm ExoPlayer!
+                setupOrReuseVideoOnGlThread(item)
                 if (triggerEntrance) {
                     triggerEntranceAnimation()
                 }
                 return
             }
+
+            releaseVideoPlayer()
+            isVideoMode = false
 
             val baseBmp: Bitmap? = when (item.mediaType) {
                 MediaType.BUNDLED_IMAGE -> WallpaperRepository.decodeAssetBitmap(context, item.basePath)
@@ -639,71 +644,52 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
         }
     }
 
-    private fun setupVideoOnGlThread(item: WallpaperItem) {
+    private fun setupOrReuseVideoOnGlThread(item: WallpaperItem) {
         try {
             if (videoTexId == 0) {
                 val ids = IntArray(1)
                 GLES20.glGenTextures(1, ids, 0)
                 videoTexId = ids[0]
                 GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, videoTexId)
-                GLES20.glTexParameteri(
-                    GLES11Ext.GL_TEXTURE_EXTERNAL_OES,
-                    GLES20.GL_TEXTURE_MIN_FILTER,
-                    GLES20.GL_LINEAR
-                )
-                GLES20.glTexParameteri(
-                    GLES11Ext.GL_TEXTURE_EXTERNAL_OES,
-                    GLES20.GL_TEXTURE_MAG_FILTER,
-                    GLES20.GL_LINEAR
-                )
-                GLES20.glTexParameteri(
-                    GLES11Ext.GL_TEXTURE_EXTERNAL_OES,
-                    GLES20.GL_TEXTURE_WRAP_S,
-                    GLES20.GL_CLAMP_TO_EDGE
-                )
-                GLES20.glTexParameteri(
-                    GLES11Ext.GL_TEXTURE_EXTERNAL_OES,
-                    GLES20.GL_TEXTURE_WRAP_T,
-                    GLES20.GL_CLAMP_TO_EDGE
-                )
+                GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+                GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+                GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+                GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+            }
+
+            if (surfaceTexture == null) {
+                val st = SurfaceTexture(videoTexId).apply {
+                    setOnFrameAvailableListener({
+                        pendingVideoFrames.incrementAndGet()
+                    }, mainHandler)
+                }
+                surfaceTexture = st
+                videoSurface = Surface(st)
+                android.opengl.Matrix.setIdentityM(videoTexMatrix, 0)
             }
 
             val session = ++videoSessionId
-            pendingVideoFrames.set(0)
-            hasDecodedFirstVideoFrame = false
+            val surf = videoSurface ?: return
             recoveryAttempts = 0
-
-            val st = SurfaceTexture(videoTexId).apply {
-                setOnFrameAvailableListener({
-                    pendingVideoFrames.incrementAndGet()
-                }, mainHandler)
-            }
-            surfaceTexture = st
-            val surf = Surface(st)
-            videoSurface = surf
-            android.opengl.Matrix.setIdentityM(videoTexMatrix, 0)
-            videoWidth = 720
-            videoHeight = 1280
+            completionFiredForItemId = null
             isVideoMode = true
 
             mainHandler.post {
-                if (session != videoSessionId) {
-                    try {
-                        surf.release()
-                    } catch (_: Exception) {
-                    }
-                    try {
-                        st.release()
-                    } catch (_: Exception) {
-                    }
-                    return@post
-                }
+                if (session != videoSessionId) return@post
                 try {
-                    exoPlayer?.setVideoSurface(null)
-                    exoPlayer?.stop()
-                    exoPlayer?.release()
+                    val existing = exoPlayer
+                    if (existing != null) {
+                        // Reuse the warm ExoPlayer & MediaCodec pipeline for near-instant, lag-free switching
+                        existing.repeatMode = if (autoNextOnComplete) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ONE
+                        existing.setMediaItem(ExoCacheProvider.mediaItemFor(item))
+                        existing.prepare()
+                        existing.seekTo(0)
+                        existing.playWhenReady = !videoPausedByVisibility
+                        return@post
+                    }
+
                     val player = ExoCacheProvider.buildPlayerFor(context, item).apply {
-                        repeatMode = Player.REPEAT_MODE_ONE
+                        repeatMode = if (autoNextOnComplete) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ONE
                         volume = 0f
                         setVideoSurface(surf)
                         addListener(object : Player.Listener {
@@ -715,30 +701,31 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
                             }
 
                             override fun onPlaybackStateChanged(playbackState: Int) {
-                                if (session != videoSessionId) return
                                 if (playbackState == Player.STATE_ENDED) {
-                                    seekTo(0)
-                                    playWhenReady = !videoPausedByVisibility
+                                    val activeItem = currentWallpaper
+                                    if (autoNextOnComplete && activeItem != null && completionFiredForItemId != activeItem.id) {
+                                        completionFiredForItemId = activeItem.id
+                                        onVideoCompletedListener?.invoke()
+                                    } else {
+                                        seekTo(0)
+                                        playWhenReady = !videoPausedByVisibility
+                                    }
                                 }
                             }
 
                             override fun onPlayerError(error: PlaybackException) {
-                                if (session != videoSessionId) return
                                 if (recoveryAttempts < 2) {
                                     recoveryAttempts++
                                     mainHandler.postDelayed({
-                                        if (session == videoSessionId) {
-                                            try {
-                                                prepare()
-                                                seekTo(0)
-                                                playWhenReady = !videoPausedByVisibility
-                                            } catch (_: Throwable) {
-                                                isVideoMode = false
-                                            }
+                                        try {
+                                            prepare()
+                                            seekTo(0)
+                                            playWhenReady = !videoPausedByVisibility
+                                        } catch (_: Throwable) {
+                                            isVideoMode = false
                                         }
                                     }, 250L)
                                 } else {
-                                    // Cleanly fall back to 3D parallax cover texture instead of freezing
                                     isVideoMode = false
                                 }
                             }
@@ -865,10 +852,10 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
     }
 
     companion object {
-        private const val ENTRANCE_DURATION_MS = 600f
+        private const val ENTRANCE_DURATION_MS = 500f
         private const val BG_PARALLAX_STRENGTH = 0.052f
         private const val FG_PARALLAX_STRENGTH = 0.115f
-        private const val VIDEO_PARALLAX_STRENGTH = 0.032f
+        private const val VIDEO_PARALLAX_STRENGTH = 0.028f
 
         private const val COMMON_VERTEX_SHADER = """
             attribute vec2 aPosition;
@@ -972,24 +959,19 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 vec2 id = floor(p);
                 vec2 gv = fract(p) - 0.5;
                 float rnd = hash21(id);
-                if (rnd < 0.72) return 0.0;
+                if (rnd < 0.78) return 0.0;
                 vec2 offset = vec2(hash21(id + 11.7) - 0.5, hash21(id + 29.3) - 0.5) * 0.62;
                 float d = length(gv - offset);
-                float twinkle = 0.55 + 0.45 * sin(uTime * (1.8 + rnd * 2.5) + rnd * 6.2831);
-                float glow = smoothstep(0.16, 0.01, d) * twinkle;
+                float glow = smoothstep(0.15, 0.01, d);
                 return glow;
             }
 
             void main() {
                 vec2 uv = vTexCoord;
                 uv.x *= uAspect;
-                float farDust = particleLayer(uv, 7.0, 0.06, 0.25);
-                float nearDust = particleLayer(uv + vec2(3.1, 1.7), 4.5, 0.11, 0.55);
+                float dust = particleLayer(uv, 5.5, 0.08, 0.35);
                 vec3 cyan = vec3(0.0, 0.90, 1.0);
-                vec3 gold = vec3(0.85, 0.70, 0.24);
-                vec3 col = cyan * farDust * 0.55 + gold * nearDust * 0.65;
-                float alpha = clamp(farDust * 0.35 + nearDust * 0.45, 0.0, 0.65);
-                gl_FragColor = vec4(col, alpha);
+                gl_FragColor = vec4(cyan * dust * 0.55, clamp(dust * 0.40, 0.0, 0.5));
             }
         """
     }

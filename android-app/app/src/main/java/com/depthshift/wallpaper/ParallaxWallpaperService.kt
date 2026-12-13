@@ -151,6 +151,15 @@ open class ParallaxWallpaperService : WallpaperService() {
 
                 val view = WallpaperGLSurfaceView(this@ParallaxWallpaperService)
                 val r = ParallaxRenderer(this@ParallaxWallpaperService)
+                r.setOnVideoCompletedListener {
+                    if (isEngineVisible && prefs.isAutoNextOnCompleteEnabled()) {
+                        loadWallpaperForRole(
+                            forLock = resolveCurrentRoleIsLock(),
+                            advance = true,
+                            triggerEntrance = true
+                        )
+                    }
+                }
                 view.setEGLContextClientVersion(2)
                 view.preserveEGLContextOnPause = true
                 view.setRenderer(r)
@@ -402,7 +411,8 @@ open class ParallaxWallpaperService : WallpaperService() {
                 renderer?.updateEffectSettings(
                     intensity = prefs.getParallaxIntensity(),
                     style = prefs.getEntranceStyle(),
-                    particles = prefs.isParticlesEnabled()
+                    particles = prefs.isParticlesEnabled(),
+                    autoNextOnEnd = prefs.isAutoNextOnCompleteEnabled()
                 )
             } catch (_: Throwable) {
             }
