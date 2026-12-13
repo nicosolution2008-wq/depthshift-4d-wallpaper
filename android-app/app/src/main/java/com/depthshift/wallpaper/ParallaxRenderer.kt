@@ -285,7 +285,7 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
         val uvScale = computeCenterCropUvScale(baseWidth, baseHeight)
         val effEased = if (entranceStyle == WallpaperPrefs.ENTRANCE_NONE) 1f else eased
-        val bgZoom = 1.08f + (0.04f * parallaxIntensity) + (1f - effEased) * 0.03f
+        val bgZoom = 1.12f + (0.05f * parallaxIntensity) + (1f - effEased) * 0.03f
         val bgAlpha = 0.85f + 0.15f * effEased
 
         GLES20.glUniform2f(GLES20.glGetUniformLocation(bgProgram, "uTilt"), smoothTiltX, smoothTiltY)
@@ -695,8 +695,8 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
     companion object {
         private const val ENTRANCE_DURATION_MS = 600f
-        private const val BG_PARALLAX_STRENGTH = 0.032f
-        private const val FG_PARALLAX_STRENGTH = 0.068f
+        private const val BG_PARALLAX_STRENGTH = 0.052f
+        private const val FG_PARALLAX_STRENGTH = 0.115f
 
         private const val COMMON_VERTEX_SHADER = """
             attribute vec2 aPosition;
@@ -749,7 +749,12 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     discard;
                 }
                 vec4 fg = texture2D(uFgTex, displacedUv);
-                gl_FragColor = vec4(fg.rgb, fg.a * uAlpha);
+                // Soft 3D depth drop-shadow behind floating character/car
+                vec2 shadowUv = clamp(displacedUv - (uTilt * uParallaxStrength * 0.35) + vec2(0.0, 0.012), 0.0, 1.0);
+                float shadowAlpha = texture2D(uFgTex, shadowUv).a * 0.38 * (1.0 - fg.a);
+                vec3 finalRgb = mix(vec3(0.0, 0.0, 0.0), fg.rgb, fg.a);
+                float finalA = clamp(fg.a + shadowAlpha, 0.0, 1.0) * uAlpha;
+                gl_FragColor = vec4(finalRgb, finalA);
             }
         """
 

@@ -49,15 +49,27 @@ HEADERS = {
 
 WALLHAVEN_CARS_URL = (
     "https://wallhaven.cc/api/v1/search"
-    "?q=cyberpunk+supercar+neon&categories=100&purity=100&ratios=9x16,9x18&sorting=toplist"
+    "?q=car&categories=100&purity=100&ratios=portrait&sorting=favorites"
+)
+WALLHAVEN_CARS_FALLBACK_URL = (
+    "https://wallhaven.cc/api/v1/search"
+    "?q=supercar&categories=100&purity=100&sorting=favorites"
 )
 WALLHAVEN_NATURE_URL = (
     "https://wallhaven.cc/api/v1/search"
-    "?q=aurora+mountain+night+dark&categories=100&purity=100&ratios=9x16,9x18&sorting=toplist"
+    "?q=mountain&categories=100&purity=100&ratios=portrait&sorting=favorites"
+)
+WALLHAVEN_NATURE_FALLBACK_URL = (
+    "https://wallhaven.cc/api/v1/search"
+    "?q=aurora&categories=100&purity=100&sorting=favorites"
 )
 WALLHAVEN_ANIME_URL = (
     "https://wallhaven.cc/api/v1/search"
-    "?q=anime+solo+dark+neon&categories=010&purity=100&ratios=9x16,9x18&sorting=toplist"
+    "?q=anime+character&categories=010&purity=100&ratios=portrait&sorting=favorites"
+)
+WALLHAVEN_ANIME_FALLBACK_URL = (
+    "https://wallhaven.cc/api/v1/search"
+    "?categories=010&purity=100&ratios=portrait&sorting=favorites"
 )
 NEKOS_BEST_URL = "https://nekos.best/api/v2/neko?amount=2"
 
@@ -381,21 +393,49 @@ def main() -> int:
 
     session = requests.Session()
 
-    # 1. Cars (3 from Wallhaven.cc)
-    logger.info("=== Fetching Cars (3) ===")
+    # 1. Anime (4 curated vertical HD anime character wallpapers — primary + broad Wallhaven fallback)
+    logger.info("=== Fetching Anime (4) ===")
+    anime_urls = fetch_wallhaven_urls(session, WALLHAVEN_ANIME_URL)
+    if len(anime_urls) < 6:
+        anime_urls.extend(
+            u for u in fetch_wallhaven_urls(session, WALLHAVEN_ANIME_FALLBACK_URL)
+            if u not in anime_urls
+        )
+    download_batch_with_fallback(
+        session=session,
+        urls=anime_urls,
+        target_dir=raw_anime,
+        prefix="anime",
+        target_count=4,
+        fallback_palette=((185, 85, 255), (0, 229, 255)),
+        start_index=1,
+    )
+
+    # 2. Cars (2 curated vertical HD supercars)
+    logger.info("=== Fetching Cars (2) ===")
     car_urls = fetch_wallhaven_urls(session, WALLHAVEN_CARS_URL)
+    if len(car_urls) < 4:
+        car_urls.extend(
+            u for u in fetch_wallhaven_urls(session, WALLHAVEN_CARS_FALLBACK_URL)
+            if u not in car_urls
+        )
     download_batch_with_fallback(
         session=session,
         urls=car_urls,
         target_dir=raw_cars,
         prefix="car",
-        target_count=3,
+        target_count=2,
         fallback_palette=((0, 229, 255), (255, 45, 117)),
     )
 
-    # 2. Nature (2 from Wallhaven.cc)
+    # 3. Nature (2 curated vertical HD landscapes)
     logger.info("=== Fetching Nature (2) ===")
     nature_urls = fetch_wallhaven_urls(session, WALLHAVEN_NATURE_URL)
+    if len(nature_urls) < 4:
+        nature_urls.extend(
+            u for u in fetch_wallhaven_urls(session, WALLHAVEN_NATURE_FALLBACK_URL)
+            if u not in nature_urls
+        )
     download_batch_with_fallback(
         session=session,
         urls=nature_urls,
@@ -403,30 +443,6 @@ def main() -> int:
         prefix="nature",
         target_count=2,
         fallback_palette=((0, 230, 168), (56, 130, 255)),
-    )
-
-    # 3. Anime (2 from Wallhaven.cc + 1 from Nekos.best = 3)
-    logger.info("=== Fetching Anime (2 Wallhaven + 1 Nekos.best) ===")
-    anime_wh_urls = fetch_wallhaven_urls(session, WALLHAVEN_ANIME_URL)
-    download_batch_with_fallback(
-        session=session,
-        urls=anime_wh_urls,
-        target_dir=raw_anime,
-        prefix="anime",
-        target_count=2,
-        fallback_palette=((185, 85, 255), (0, 229, 255)),
-        start_index=1,
-    )
-
-    anime_neko_urls = fetch_nekos_best_urls(session, count=1)
-    download_batch_with_fallback(
-        session=session,
-        urls=anime_neko_urls,
-        target_dir=raw_anime,
-        prefix="anime",
-        target_count=1,
-        fallback_palette=((255, 80, 175), (90, 170, 255)),
-        start_index=3,
     )
 
     # 4. Business (2 procedural dark AMOLED #050505 gold/cyan architectural wallpapers)
@@ -445,7 +461,7 @@ def main() -> int:
             style="business",
         )
 
-    logger.info("Curated 10-visual media fetch & generation complete (3 Anime, 3 Cars, 2 Nature, 2 Business).")
+    logger.info("Curated 10-visual media fetch & generation complete (4 Anime, 2 Cars, 2 Nature, 2 Business).")
     return 0
 
 

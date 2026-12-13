@@ -11,7 +11,10 @@ import android.hardware.SensorManager
 import android.opengl.GLSurfaceView
 import android.os.Build
 import android.service.wallpaper.WallpaperService
+import android.view.MotionEvent
 import android.view.SurfaceHolder
+import kotlin.math.atan2
+import kotlin.math.sqrt
 
 class ParallaxWallpaperService : WallpaperService() {
 
@@ -24,7 +27,8 @@ class ParallaxWallpaperService : WallpaperService() {
         private var glSurfaceView: WallpaperGLSurfaceView? = null
         private var renderer: ParallaxRenderer? = null
         private var sensorManager: SensorManager? = null
-        private var rotationSensor: Sensor? = null
+        private var activeSensor: Sensor? = null
+        private var activeSensorType: Int = Sensor.TYPE_ROTATION_VECTOR
         private lateinit var prefs: WallpaperPrefs
 
         private var isReceiverRegistered = false
@@ -39,6 +43,10 @@ class ParallaxWallpaperService : WallpaperService() {
         private var baselineRoll = 0f
         private var filteredTiltX = 0f
         private var filteredTiltY = 0f
+        private var touchOffsetX = 0f
+        private var touchOffsetY = 0f
+        private var lastTouchX = 0f
+        private var lastTouchY = 0f
 
         private val unlockAndControlReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
@@ -86,9 +94,15 @@ class ParallaxWallpaperService : WallpaperService() {
         override fun onCreate(surfaceHolder: SurfaceHolder?) {
             super.onCreate(surfaceHolder)
             try {
+                setTouchEventsEnabled(true)
                 prefs = WallpaperPrefs(this@ParallaxWallpaperService)
                 sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
-                rotationSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+                // Gyroscope -> Gravity -> Accelerometer fallback so 3D/4D works on 100% of phones
+                val rot = sensorManager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+                val grav = sensorManager?.getDefaultSensor(Sensor.TYPE_GRAVITY)
+                val accel = sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+                activeSensor = rot ?: grav ?: accel
+                activeSensorType = activeSensor?.type ?: Sensor.TYPE_ROTATION_VECTOR
 
                 val view = WallpaperGLSurfaceView(this@ParallaxWallpaperService)
                 val r = ParallaxRenderer(this@ParallaxWallpaperService)
@@ -146,14 +160,54 @@ class ParallaxWallpaperService : WallpaperService() {
             }
         }
 
-        override fun onSensorChanged(event: SensorEvent?) {
-            if (event == null || event.sensor.type != Sensor.TYPE_ROTATION_VECTOR) return
+        override fun onTouchEvent(event: MotionEvent?) {
+            if (event == null) return
             try {
-                SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
-                SensorManager.getOrientation(rotationMatrix, orientationAngles)
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        lastTouchX = event.x
+                        lastTouchY = event.y
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        val dx = (event.x - lastTouchX) / 420f
+                        val dy = (event.y - lastTouchY) / 420f
+                        lastTouchX = event.x
+                        lastTouchY = event.y
+                        touchOffsetX = (touchOffsetX + dx).coerceIn(-0.65f, 0.65f)
+                        touchOffsetY = (touchOffsetY + dy).coerceIn(-0.65f, 0.65f)
+                        renderer?.setTilt(
+                            (filteredTiltX + touchOffsetX).coerceIn(-1f, 1f),
+                            (filteredTiltY + touchOffsetY).coerceIn(-1f, 1f)
+                        )
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        touchOffsetX *= 0.35f
+                        touchOffsetY *= 0.35f
+                    }
+                }
+            } catch (_: Throwable) {
+            }
+            super.onTouchEvent(event)
+        }
 
-                val pitch = orientationAngles[1]
-                val roll = orientationAngles[2]
+        override fun onSensorChanged(event: SensorEvent?) {
+            if (event == null || event.sensor.type != activeSensorType) return
+            try {
+                val pitch: Float
+                val roll: Float
+                if (activeSensorType == Sensor.TYPE_ROTATION_VECTOR) {
+                    SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
+                    SensorManager.getOrientation(rotationMatrix, orientationAngles)
+                    pitch = orientationAngles[1]
+                    roll = orientationAngles[2]
+                } else {
+                    val ax = event.values[0]
+                    val ay = event.values[1]
+                    val az = event.values[2]
+                    val norm = sqrt(ax * ax + ay * ay + az * az).coerceAtLeast(0.001f)
+                    roll = atan2(-ax, az)
+                    pitch = atan2(ay, norm)
+                }
 
                 if (!hasBaseline) {
                     baselinePitch = pitch
@@ -161,9 +215,9 @@ class ParallaxWallpaperService : WallpaperService() {
                     hasBaseline = true
                 }
 
-                // Slowly recenter baseline to adapt to how the user holds their phone
-                baselinePitch += (pitch - baselinePitch) * 0.008f
-                baselineRoll += (roll - baselineRoll) * 0.008f
+                // Very gentle baseline adaptation so natural tilts stay responsive and never snap back
+                baselinePitch += (pitch - baselinePitch) * 0.0012f
+                baselineRoll += (roll - baselineRoll) * 0.0012f
 
                 val rawX = ((roll - baselineRoll) / MAX_TILT_RADIANS).coerceIn(-1f, 1f)
                 val rawY = ((pitch - baselinePitch) / MAX_TILT_RADIANS).coerceIn(-1f, 1f)
@@ -172,7 +226,14 @@ class ParallaxWallpaperService : WallpaperService() {
                 filteredTiltX += LOW_PASS_ALPHA * (rawX - filteredTiltX)
                 filteredTiltY += LOW_PASS_ALPHA * (rawY - filteredTiltY)
 
-                renderer?.setTilt(filteredTiltX, filteredTiltY)
+                // Smoothly decay any touch parallax offset back toward 0
+                touchOffsetX *= 0.94f
+                touchOffsetY *= 0.94f
+
+                renderer?.setTilt(
+                    (filteredTiltX + touchOffsetX).coerceIn(-1f, 1f),
+                    (filteredTiltY + touchOffsetY).coerceIn(-1f, 1f)
+                )
             } catch (_: Throwable) {
             }
         }
@@ -215,7 +276,7 @@ class ParallaxWallpaperService : WallpaperService() {
             if (isSensorRegistered) return
             try {
                 val sm = sensorManager ?: return
-                val sensor = rotationSensor ?: return
+                val sensor = activeSensor ?: return
                 sm.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME)
                 isSensorRegistered = true
             } catch (_: Throwable) {
@@ -286,7 +347,7 @@ class ParallaxWallpaperService : WallpaperService() {
         const val ACTION_CONFIG_CHANGED = "com.depthshift.wallpaper.ACTION_CONFIG_CHANGED"
         const val EXTRA_WALLPAPER_ID = "extra_wallpaper_id"
 
-        private const val MAX_TILT_RADIANS = 0.55f
-        private const val LOW_PASS_ALPHA = 0.14f
+        private const val MAX_TILT_RADIANS = 0.35f
+        private const val LOW_PASS_ALPHA = 0.18f
     }
 }

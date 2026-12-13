@@ -50,8 +50,8 @@ BASE_SIZE = (1080, 2400)
 DEPTH_SIZE = (540, 1200)
 FG_SIZE = (720, 1600)
 
-MIN_ALPHA_COVERAGE = 0.03
-MAX_ALPHA_COVERAGE = 0.92
+MIN_ALPHA_COVERAGE = 0.02
+MAX_ALPHA_COVERAGE = 0.96
 VALID_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 
 CATEGORY_CONFIG: List[Tuple[str, str, Optional[str]]] = [
