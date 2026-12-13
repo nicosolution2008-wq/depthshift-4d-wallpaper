@@ -459,8 +459,8 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 setVolume(0f, 0f)
                 setOnVideoSizeChangedListener { _, w, h ->
                     if (w > 0 && h > 0) {
-                        videoWidth = w
-                        videoHeight = h
+                        this@ParallaxRenderer.videoWidth = w
+                        this@ParallaxRenderer.videoHeight = h
                     }
                 }
                 setOnPreparedListener { player ->
