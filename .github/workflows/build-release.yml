@@ -1,0 +1,105 @@
+name: Build and Release DepthShift 4D
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: scripts/requirements.txt
+
+      - name: Cache AI model weights (HuggingFace & U2Net)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/huggingface
+            ~/.u2net
+          key: ai-models-depthanything-v2-isnet-v1
+          restore-keys: |
+            ai-models-depthanything-v2-
+
+      - name: Install Python pipeline dependencies (CPU-only PyTorch)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r scripts/requirements.txt
+
+      - name: Fetch real wallpapers and generate AMOLED Business art
+        run: python scripts/fetch_media.py
+
+      - name: Generate 3D depth maps and 4D foreground cutouts
+        run: python scripts/prepare_assets.py
+
+      - name: Set up Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+          cache: "gradle"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Ensure Gradle 8.5 wrapper JAR is present
+        working-directory: android-app
+        run: |
+          mkdir -p gradle/wrapper
+          if [ ! -s gradle/wrapper/gradle-wrapper.jar ]; then
+            echo "Downloading gradle-wrapper.jar for Gradle 8.5..."
+            curl -fsSL \
+              "https://raw.githubusercontent.com/gradle/gradle/v8.5.0/gradle/wrapper/gradle-wrapper.jar" \
+              -o gradle/wrapper/gradle-wrapper.jar
+          fi
+          ls -lh gradle/wrapper/gradle-wrapper.jar
+          sed -i 's/\r$//' gradlew
+          chmod +x gradlew
+
+      - name: Build Debug APK
+        working-directory: android-app
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Verify APK output
+        run: |
+          APK_PATH="android-app/app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK_PATH"
+          ls -lh "$APK_PATH"
+
+      - name: Upload Debug APK workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DepthShift-4D-debug-apk
+          path: android-app/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Create or update GitHub Release (v1.0-latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0-latest
+          name: DepthShift 4D (v1.0-latest)
+          draft: false
+          prerelease: false
+          make_latest: true
+          files: android-app/app/build/outputs/apk/debug/app-debug.apk
+          body: |
+            Automated offline cloud build of **DepthShift 4D** (`com.depthshift.wallpaper`).
+
+            - 100% offline Android 3D/4D Parallax & Character Live Wallpaper (zero `INTERNET` permission)
+            - AI depth maps generated with `Depth-Anything-V2-Base-hf`
+            - Foreground cutouts generated with `isnet-anime` and `isnet-general-use`
+            - Supports unlock entrance animations, auto-switch on unlock, category & individual toggles, and custom gallery photos/MP4 videos

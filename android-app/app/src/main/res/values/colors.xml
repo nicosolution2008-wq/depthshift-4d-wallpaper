@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="amoled_bg">#050505</color>
+    <color name="surface_card">#11141B</color>
+    <color name="surface_elevated">#191E28</color>
+    <color name="accent_cyan">#00E5FF</color>
+    <color name="accent_gold">#D4AF37</color>
+    <color name="text_primary">#F4F7FB</color>
+    <color name="text_secondary">#9BA5B8</color>
+    <color name="divider_subtle">#222836</color>
+    <color name="danger_red">#FF5252</color>
+</resources>

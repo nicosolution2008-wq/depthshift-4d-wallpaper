@@ -1,0 +1,26 @@
+# Python & Media Pipeline
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+raw_cars/
+raw_nature/
+raw_anime/
+raw_business/
+
+# Android & Gradle
+android-app/.gradle/
+android-app/local.properties
+android-app/.idea/
+android-app/*.iml
+android-app/build/
+android-app/app/build/
+android-app/captures/
+android-app/.cxx/
+android-app/app/src/main/assets/wallpapers/*
+!android-app/app/src/main/assets/wallpapers/.gitkeep
+
+# OS
+.DS_Store
+Thumbs.db

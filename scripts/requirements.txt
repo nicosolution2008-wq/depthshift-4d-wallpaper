@@ -1,0 +1,11 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+torchvision
+transformers>=4.40.0,<5.0.0
+timm>=0.9.16
+rembg[cpu]>=2.0.56
+onnxruntime>=1.17.0
+opencv-python-headless>=4.9.0
+Pillow>=10.2.0
+numpy>=1.26.0,<2.0.0
+requests>=2.31.0

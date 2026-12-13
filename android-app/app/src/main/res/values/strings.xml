@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DepthShift 4D</string>
+    <string name="app_subtitle">Offline 3D/4D Parallax &amp; Character Live Wallpaper</string>
+    <string name="wallpaper_description">Offline 3D/4D depth parallax live wallpaper with unlock character entrance animations.</string>
+
+    <string name="btn_set_live_wallpaper">Set Live Wallpaper</string>
+    <string name="btn_test_next">Test Next Wallpaper</string>
+    <string name="btn_add_custom">Add My Own Photos/Videos</string>
+
+    <string name="section_categories">Active Categories</string>
+    <string name="section_wallpapers">Select Individual Wallpapers</string>
+
+    <string name="cat_anime">Anime</string>
+    <string name="cat_cars">Cars</string>
+    <string name="cat_nature">Nature</string>
+    <string name="cat_business">Business</string>
+    <string name="cat_custom">Custom</string>
+
+    <string name="remove_custom">Remove</string>
+    <string name="empty_wallpapers">No wallpapers available in the selected categories yet.</string>
+    <string name="toast_next_triggered">Switched to next wallpaper with 4D unlock animation</string>
+    <string name="toast_custom_added">Added %1$d custom wallpaper(s)</string>
+    <string name="toast_wallpaper_picker_error">Could not open live wallpaper picker</string>
+</resources>
