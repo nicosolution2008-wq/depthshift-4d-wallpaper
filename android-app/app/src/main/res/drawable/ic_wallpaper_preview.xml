@@ -1,26 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="192dp"
     android:viewportWidth="108"
     android:viewportHeight="192">
+
+    <path android:pathData="M0,0h108v192h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="84"
+                android:gradientRadius="120"
+                android:type="radial">
+                <item
+                    android:color="#15243E"
+                    android:offset="0.0" />
+                <item
+                    android:color="#050505"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 3D Layered Floating Planes -->
     <path
-        android:fillColor="#050505"
-        android:pathData="M0,0h108v192h-108z" />
-    <path
-        android:fillColor="#0D1624"
-        android:pathData="M0,118 L108,74 L108,192 L0,192 Z" />
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M54,44 L88,96 L54,148 L20,96 Z"
-        android:strokeWidth="3"
-        android:strokeColor="#00E5FF" />
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M54,60 L76,96 L54,132 L32,96 Z"
-        android:strokeWidth="2.5"
+        android:fillColor="#2BD4AF37"
+        android:pathData="M54,126 L86,108 L54,90 L22,108 Z"
+        android:strokeWidth="1.5"
         android:strokeColor="#D4AF37" />
+
+    <path
+        android:fillColor="#B32979FF"
+        android:pathData="M54,112 L88,94 L54,76 L20,94 Z" />
+
     <path
         android:fillColor="#00E5FF"
-        android:pathData="M54,82 L64,96 L54,110 L44,96 Z" />
+        android:pathData="M54,96 L84,80 L54,64 L24,80 Z" />
+
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,74 L62,80 L54,86 L46,80 Z" />
 </vector>

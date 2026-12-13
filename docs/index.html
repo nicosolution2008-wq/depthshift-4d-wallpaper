@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DepthShift 4D — Offline Android 3D/4D Live Wallpaper</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">4D</span>
+        <span>DepthShift 4D</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html" class="active">Home</a>
+        <a href="downloads.html">Downloads</a>
+        <a href="https://github.com/nicosolution2008-wq/depthshift-4d-wallpaper" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="badge">100% Offline &bull; Zero Ads &bull; OpenGL ES 2.0</div>
+          <h1>Real <span>3D/4D Depth</span> &amp; Unlock Animations on Android</h1>
+          <p>
+            DepthShift 4D pairs AI-generated depth maps and razor-sharp foreground cutouts
+            with a smooth gyroscope parallax engine, ambient stardust particles, and custom
+            gallery photo &amp; MP4 video support—completely offline.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="downloads.html">Download Android APK</a>
+            <a class="btn btn-secondary" href="#visuals">Explore 10 Visuals</a>
+          </div>
+        </div>
+
+        <div class="phone-stage">
+          <div class="phone-frame" id="phoneFrame">
+            <div class="phone-screen">
+              <div class="phone-orb"></div>
+              <div class="phone-clock">
+                <div class="time">09:41</div>
+                <div class="date">DepthShift 4D Active</div>
+              </div>
+              <div class="phone-diamond"></div>
+              <div class="phone-pill">Move cursor to test 4D tilt</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="visuals">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">10 Curated 4D Visuals</h2>
+            <p class="section-sub">Carefully selected for crisp depth separation, AMOLED contrast, and lightweight APK size.</p>
+          </div>
+          <div class="filter-bar">
+            <button class="filter-btn active" data-filter="all">All (10)</button>
+            <button class="filter-btn" data-filter="Anime">Anime (3)</button>
+            <button class="filter-btn" data-filter="Cars">Cars (3)</button>
+            <button class="filter-btn" data-filter="Nature">Nature (2)</button>
+            <button class="filter-btn" data-filter="Business">Business (2)</button>
+          </div>
+        </div>
+
+        <div class="visuals-grid">
+          <article class="visual-card" data-category="Anime">
+            <div class="visual-art" style="background: linear-gradient(160deg, #1b0b2e, #061826 70%, #050505);">
+              <span class="visual-tag">Anime &bull; 4D Cutout</span>
+            </div>
+            <div class="visual-info">
+              <h3>01. Neon Ronin</h3>
+              <p>AI Depth + isnet-anime foreground</p>
+            </div>
+          </article>
+
+          <article class="visual-card" data-category="Anime">
+            <div class="visual-art" style="background: linear-gradient(160deg, #2b0f35, #0e1a36 70%, #050505);">
+              <span class="visual-tag">Anime &bull; 4D Cutout</span>
+            </div>
+            <div class="visual-info">
+              <h3>02. Cyber Valkyrie</h3>
+              <p>AI Depth + isnet-anime foreground</p>
+            </div>
+          </article>
+
+          <article class="visual-card" data-category="Anime">
+            <div class="visual-art" style="background: linear-gradient(160deg, #321029, #10162f 70%, #050505);">
+              <span class="visual-tag">Anime &bull; 4D Cutout</span>
+            </div>
+            <div class="visual-info">
+              <h3>03. Starlight Neko</h3>
+              <p>AI Depth + isnet-anime foreground</p>
+            </div>
+          </article>
+
+          <article class="visual-card" data-category="Cars">
+            <div class="visual-art" style="background: linear-gradient(160deg, #072638, #240920 70%, #050505);">
+              <span class="visual-tag">Cars &bull; 4D Cutout</span>
+            </div>
+            <div class="visual-info">
+              <h3>04. Cyber Hypercar</h3>
+              <p>AI Depth + isnet foreground pop</p>
+            </div>
+          </article>
+
+          <article class="visual-card" data-category="Cars">
+            <div class="visual-art" style="background: linear-gradient(160deg, #0b1f3a, #2c0d29 70%, #050505);">
+              <span class="visual-tag">Cars &bull; 4D Cutout</span>
+            </div>
+            <div class="visual-info">
+              <h3>05. Neon GT-R</h3>
+              <p>AI Depth + isnet foreground pop</p>
+            </div>
+          </article>
+
+          <article class="visual-card" data-category="Cars">
+            <div class="visual-art" style="background: linear-gradient(160deg, #102636, #2b1a0c 70%, #050505);">
+              <span class="visual-tag">Cars &bull; 4D Cutout</span>
+            </div>
+            <div class="visual-info">
+              <h3>06. Midnight Apex</h3>
+              <p>AI Depth + isnet foreground pop</p>
+            </div>
+          </article>
+
+          <article class="visual-card" data-category="Nature">
+            <div class="visual-art" style="background: linear-gradient(160deg, #062b26, #0a1830 70%, #050505);">
+              <span class="visual-tag">Nature &bull; 3D Depth</span>
+            </div>
+            <div class="visual-info">
+              <h3>07. Aurora Peaks</h3>
+              <p>Depth-Anything-V2 3D parallax</p>
+            </div>
+          </article>
+
+          <article class="visual-card" data-category="Nature">
+            <div class="visual-art" style="background: linear-gradient(160deg, #082336, #0b1c26 70%, #050505);">
+              <span class="visual-tag">Nature &bull; 3D Depth</span>
+            </div>
+            <div class="visual-info">
+              <h3>08. Misty Glacier</h3>
+              <p>Depth-Anything-V2 3D parallax</p>
+            </div>
+          </article>
+
+          <article class="visual-card" data-category="Business">
+            <div class="visual-art" style="background: linear-gradient(160deg, #241d0b, #081c24 70%, #050505);">
+              <span class="visual-tag">Business &bull; AMOLED</span>
+            </div>
+            <div class="visual-info">
+              <h3>09. Obsidian Prism</h3>
+              <p>Battery-saving #050505 gold/cyan</p>
+            </div>
+          </article>
+
+          <article class="visual-card" data-category="Business">
+            <div class="visual-art" style="background: linear-gradient(160deg, #072029, #241c09 70%, #050505);">
+              <span class="visual-tag">Business &bull; AMOLED</span>
+            </div>
+            <div class="visual-info">
+              <h3>10. Orbital Gold</h3>
+              <p>Battery-saving #050505 gold/cyan</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Built for Battery &amp; Privacy</h2>
+            <p class="section-sub">Engineered with native OpenGL ES 2.0 and zero background bloat.</p>
+          </div>
+        </div>
+
+        <div class="features-grid">
+          <div class="card">
+            <h3>4D Unlock Animations</h3>
+            <p>Choose Slide Up, Zoom Burst, Slide Side, or Off—triggered smoothly every time you unlock your phone.</p>
+          </div>
+          <div class="card">
+            <h3>Auto-Switch on Unlock</h3>
+            <p>Rotates through your selected wallpapers automatically on every unlock without repeating back-to-back.</p>
+          </div>
+          <div class="card">
+            <h3>Custom Photos &amp; MP4s</h3>
+            <p>Import unlimited photos and muted looping MP4 videos straight from your Android gallery.</p>
+          </div>
+          <div class="card">
+            <h3>Zero Internet Permission</h3>
+            <p>No tracking, no ads, no analytics. Sensors and OpenGL pause immediately when your screen turns off.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>DepthShift 4D &mdash; Open-source MIT License</span>
+      <span><a href="downloads.html">Download APK</a> &bull; <a href="https://github.com/nicosolution2008-wq/depthshift-4d-wallpaper" target="_blank" rel="noopener">Source Code</a></span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -9,6 +9,7 @@ on:
       - "LICENSE"
       - "README.md"
       - "**/*.md"
+      - "docs/**"
 
 permissions:
   contents: write

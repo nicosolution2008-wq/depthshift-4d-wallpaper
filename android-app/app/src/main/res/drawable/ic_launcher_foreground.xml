@@ -1,21 +1,78 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Layered 4D depth diamonds -->
+
+    <!-- Back 3D Depth Layer (deep gold shadow plane) -->
+    <path
+        android:fillColor="#26D4AF37"
+        android:pathData="M54,68 L80,55 L54,42 L28,55 Z"
+        android:strokeWidth="1.5"
+        android:strokeColor="#99D4AF37" />
+
+    <!-- Middle 3D Depth Layer (electric azure-to-cyan floating plane) -->
+    <path android:pathData="M54,60 L82,46 L54,32 L26,46 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="82"
+                android:endY="58"
+                android:startX="26"
+                android:startY="34"
+                android:type="linear">
+                <item
+                    android:color="#CC2979FF"
+                    android:offset="0.0" />
+                <item
+                    android:color="#CC00E5FF"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Top 4D Hero Prism Layer (crisp cyan-to-gold luminous card) -->
+    <path android:pathData="M54,51 L80,38 L54,25 L28,38 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="80"
+                android:endY="48"
+                android:startX="28"
+                android:startY="26"
+                android:type="linear">
+                <item
+                    android:color="#00E5FF"
+                    android:offset="0.0" />
+                <item
+                    android:color="#53F6FF"
+                    android:offset="0.52" />
+                <item
+                    android:color="#F4D06F"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Floating Core Accent Diamond -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,33 L60,38 L54,43 L48,38 Z" />
+
+    <!-- Subtle Vertical 4D Motion Spine -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M54,24 L82,54 L54,84 L26,54 Z"
-        android:strokeWidth="3.5"
-        android:strokeColor="#00E5FF" />
+        android:pathData="M54,60 L54,79"
+        android:strokeWidth="2.5"
+        android:strokeColor="#00E5FF"
+        android:strokeLineCap="round" />
+
+    <!-- Base Anchor Ring -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M54,34 L73,54 L54,74 L35,54 Z"
-        android:strokeWidth="3"
-        android:strokeColor="#D4AF37" />
-    <path
-        android:fillColor="#00E5FF"
-        android:pathData="M54,45 L63,54 L54,63 L45,54 Z" />
+        android:pathData="M42,79 L54,85 L66,79"
+        android:strokeWidth="2.2"
+        android:strokeColor="#D4AF37"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 </vector>

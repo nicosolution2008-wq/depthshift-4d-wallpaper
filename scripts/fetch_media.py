@@ -381,32 +381,32 @@ def main() -> int:
 
     session = requests.Session()
 
-    # 1. Cars (4 from Wallhaven.cc)
-    logger.info("=== Fetching Cars (4) ===")
+    # 1. Cars (3 from Wallhaven.cc)
+    logger.info("=== Fetching Cars (3) ===")
     car_urls = fetch_wallhaven_urls(session, WALLHAVEN_CARS_URL)
     download_batch_with_fallback(
         session=session,
         urls=car_urls,
         target_dir=raw_cars,
         prefix="car",
-        target_count=4,
+        target_count=3,
         fallback_palette=((0, 229, 255), (255, 45, 117)),
     )
 
-    # 2. Nature (4 from Wallhaven.cc)
-    logger.info("=== Fetching Nature (4) ===")
+    # 2. Nature (2 from Wallhaven.cc)
+    logger.info("=== Fetching Nature (2) ===")
     nature_urls = fetch_wallhaven_urls(session, WALLHAVEN_NATURE_URL)
     download_batch_with_fallback(
         session=session,
         urls=nature_urls,
         target_dir=raw_nature,
         prefix="nature",
-        target_count=4,
+        target_count=2,
         fallback_palette=((0, 230, 168), (56, 130, 255)),
     )
 
-    # 3. Anime (2 from Wallhaven.cc + 2 from Nekos.best)
-    logger.info("=== Fetching Anime (2 Wallhaven + 2 Nekos.best) ===")
+    # 3. Anime (2 from Wallhaven.cc + 1 from Nekos.best = 3)
+    logger.info("=== Fetching Anime (2 Wallhaven + 1 Nekos.best) ===")
     anime_wh_urls = fetch_wallhaven_urls(session, WALLHAVEN_ANIME_URL)
     download_batch_with_fallback(
         session=session,
@@ -418,24 +418,22 @@ def main() -> int:
         start_index=1,
     )
 
-    anime_neko_urls = fetch_nekos_best_urls(session, count=2)
+    anime_neko_urls = fetch_nekos_best_urls(session, count=1)
     download_batch_with_fallback(
         session=session,
         urls=anime_neko_urls,
         target_dir=raw_anime,
         prefix="anime",
-        target_count=2,
+        target_count=1,
         fallback_palette=((255, 80, 175), (90, 170, 255)),
         start_index=3,
     )
 
-    # 4. Business (4 procedural dark AMOLED #050505 gold/cyan architectural wallpapers)
-    logger.info("=== Generating Business AMOLED Wallpapers (4) ===")
+    # 4. Business (2 procedural dark AMOLED #050505 gold/cyan architectural wallpapers)
+    logger.info("=== Generating Business AMOLED Wallpapers (2) ===")
     business_palettes = [
         ((212, 175, 55), (0, 210, 225)),   # Classic Gold & Cyan
         ((235, 195, 78), (24, 190, 210)),  # Champagne Gold & Teal
-        ((0, 218, 235), (212, 175, 55)),   # Cyan & Gold
-        ((200, 160, 50), (65, 215, 230)),  # Warm Bronze Gold & Ice Cyan
     ]
     for idx, palette in enumerate(business_palettes, start=1):
         out_path = raw_business / f"business_{idx:02d}.jpg"
@@ -447,7 +445,7 @@ def main() -> int:
             style="business",
         )
 
-    logger.info("Media fetch & generation complete.")
+    logger.info("Curated 10-visual media fetch & generation complete (3 Anime, 3 Cars, 2 Nature, 2 Business).")
     return 0
 
 

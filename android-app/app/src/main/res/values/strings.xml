@@ -8,6 +8,12 @@
     <string name="btn_test_next">Test Next Wallpaper</string>
     <string name="btn_add_custom">Add My Own Photos/Videos</string>
 
+    <string name="nav_home">Home</string>
+    <string name="nav_downloads">Downloads</string>
+    <string name="downloads_title">Visuals &amp; Downloads</string>
+    <string name="downloads_subtitle">10 curated 4D offline visuals plus your imported photos &amp; MP4 videos</string>
+    <string name="btn_open_downloads">Browse 10 Visuals</string>
+
     <string name="section_effects">4D Motion &amp; Effects</string>
     <string name="label_parallax_intensity">3D/4D Depth Intensity</string>
     <string name="label_unlock_style">Unlock Animation Style</string>

@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.materialswitch.MaterialSwitch
@@ -39,6 +40,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvSelectionCount: TextView
     private lateinit var tvEmptyState: TextView
     private lateinit var rvWallpapers: RecyclerView
+    private lateinit var pageHome: View
+    private lateinit var pageDownloads: View
+    private lateinit var bottomNav: BottomNavigationView
 
     private val pickCustomMediaLauncher =
         registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -53,7 +57,12 @@ class MainActivity : AppCompatActivity() {
 
         val btnSetWallpaper: MaterialButton = findViewById(R.id.btnSetWallpaper)
         val btnTestNext: MaterialButton = findViewById(R.id.btnTestNext)
+        val btnOpenDownloads: MaterialButton = findViewById(R.id.btnOpenDownloads)
         val btnAddCustom: MaterialButton = findViewById(R.id.btnAddCustom)
+
+        pageHome = findViewById(R.id.pageHome)
+        pageDownloads = findViewById(R.id.pageDownloads)
+        bottomNav = findViewById(R.id.bottomNav)
 
         switchAnime = findViewById(R.id.switchAnime)
         switchCars = findViewById(R.id.switchCars)
@@ -101,6 +110,26 @@ class MainActivity : AppCompatActivity() {
 
         btnTestNext.setOnClickListener {
             sendTestNextBroadcast()
+        }
+
+        btnOpenDownloads.setOnClickListener {
+            bottomNav.selectedItemId = R.id.nav_downloads
+        }
+
+        bottomNav.setOnItemSelectedListener { item ->
+            when (item.itemId) {
+                R.id.nav_home -> {
+                    pageHome.visibility = View.VISIBLE
+                    pageDownloads.visibility = View.GONE
+                    true
+                }
+                R.id.nav_downloads -> {
+                    pageHome.visibility = View.GONE
+                    pageDownloads.visibility = View.VISIBLE
+                    true
+                }
+                else -> false
+            }
         }
 
         btnAddCustom.setOnClickListener {
