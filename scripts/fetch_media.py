@@ -47,6 +47,24 @@ HEADERS = {
     "Accept": "application/json, image/*;q=0.9, */*;q=0.8",
 }
 
+# Curated, live-verified 4K/8K portrait SFW wallpapers (top all-time favorites)
+CURATED_ANIME_URLS = [
+    "https://w.wallhaven.cc/full/2y/wallhaven-2yggr6.jpg",  # 5588x8192 Cyberpunk Anime
+    "https://w.wallhaven.cc/full/vq/wallhaven-vqg75p.jpg",  # 2400x5200 9:19.5 Neon Anime
+    "https://w.wallhaven.cc/full/1k/wallhaven-1kepr1.jpg",  # 2600x5200 9:18 Dark Neon Anime
+    "https://w.wallhaven.cc/full/m9/wallhaven-m9p7r8.jpg",  # 5077x6000 #1 Portrait Anime
+]
+
+CURATED_CARS_URLS = [
+    "https://w.wallhaven.cc/full/yx/wallhaven-yxrxyx.jpg",  # 2160x3840 4K Night Supercar
+    "https://w.wallhaven.cc/full/1p/wallhaven-1po5k3.jpg",  # 4500x5630 #1 Portrait Night Car
+]
+
+CURATED_NATURE_URLS = [
+    "https://w.wallhaven.cc/full/13/wallhaven-13kqo9.jpg",  # 2160x3840 4K Aurora Night
+    "https://w.wallhaven.cc/full/g8/wallhaven-g8m9y3.jpg",  # 2912x5184 5K Aurora Mountain
+]
+
 WALLHAVEN_CARS_URL = (
     "https://wallhaven.cc/api/v1/search"
     "?q=car&categories=100&purity=100&ratios=portrait&sorting=favorites"
@@ -393,9 +411,13 @@ def main() -> int:
 
     session = requests.Session()
 
-    # 1. Anime (4 curated vertical HD anime character wallpapers — primary + broad Wallhaven fallback)
-    logger.info("=== Fetching Anime (4) ===")
-    anime_urls = fetch_wallhaven_urls(session, WALLHAVEN_ANIME_URL)
+    # 1. Anime (4 verified curated 4K/8K portrait anime character wallpapers + Wallhaven fallback)
+    logger.info("=== Fetching Curated Anime (4) ===")
+    anime_urls = list(CURATED_ANIME_URLS)
+    anime_urls.extend(
+        u for u in fetch_wallhaven_urls(session, WALLHAVEN_ANIME_URL)
+        if u not in anime_urls
+    )
     if len(anime_urls) < 6:
         anime_urls.extend(
             u for u in fetch_wallhaven_urls(session, WALLHAVEN_ANIME_FALLBACK_URL)
@@ -411,14 +433,13 @@ def main() -> int:
         start_index=1,
     )
 
-    # 2. Cars (2 curated vertical HD supercars)
-    logger.info("=== Fetching Cars (2) ===")
-    car_urls = fetch_wallhaven_urls(session, WALLHAVEN_CARS_URL)
-    if len(car_urls) < 4:
-        car_urls.extend(
-            u for u in fetch_wallhaven_urls(session, WALLHAVEN_CARS_FALLBACK_URL)
-            if u not in car_urls
-        )
+    # 2. Cars (2 verified curated 4K portrait night supercars + Wallhaven fallback)
+    logger.info("=== Fetching Curated Cars (2) ===")
+    car_urls = list(CURATED_CARS_URLS)
+    car_urls.extend(
+        u for u in fetch_wallhaven_urls(session, WALLHAVEN_CARS_URL)
+        if u not in car_urls
+    )
     download_batch_with_fallback(
         session=session,
         urls=car_urls,
@@ -428,14 +449,13 @@ def main() -> int:
         fallback_palette=((0, 229, 255), (255, 45, 117)),
     )
 
-    # 3. Nature (2 curated vertical HD landscapes)
-    logger.info("=== Fetching Nature (2) ===")
-    nature_urls = fetch_wallhaven_urls(session, WALLHAVEN_NATURE_URL)
-    if len(nature_urls) < 4:
-        nature_urls.extend(
-            u for u in fetch_wallhaven_urls(session, WALLHAVEN_NATURE_FALLBACK_URL)
-            if u not in nature_urls
-        )
+    # 3. Nature (2 verified curated 4K/5K portrait aurora nights + Wallhaven fallback)
+    logger.info("=== Fetching Curated Nature (2) ===")
+    nature_urls = list(CURATED_NATURE_URLS)
+    nature_urls.extend(
+        u for u in fetch_wallhaven_urls(session, WALLHAVEN_NATURE_URL)
+        if u not in nature_urls
+    )
     download_batch_with_fallback(
         session=session,
         urls=nature_urls,

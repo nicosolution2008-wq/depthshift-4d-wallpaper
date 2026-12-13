@@ -25,6 +25,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var prefs: WallpaperPrefs
     private lateinit var adapter: WallpaperAdapter
 
+    private lateinit var pageGallery: View
+    private lateinit var pageEffects: View
+    private lateinit var bottomNav: BottomNavigationView
+    private lateinit var categoryChipScroll: View
+    private lateinit var downloadsActionBar: View
+    private lateinit var tvTabHeading: TextView
+    private lateinit var tvTabSubheading: TextView
+    private lateinit var chipGroupCategoryFilter: ChipGroup
+
     private lateinit var switchAnime: MaterialSwitch
     private lateinit var switchCars: MaterialSwitch
     private lateinit var switchNature: MaterialSwitch
@@ -40,9 +49,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvSelectionCount: TextView
     private lateinit var tvEmptyState: TextView
     private lateinit var rvWallpapers: RecyclerView
-    private lateinit var pageHome: View
-    private lateinit var pageDownloads: View
-    private lateinit var bottomNav: BottomNavigationView
+
+    private var currentTabId: Int = R.id.nav_home
+    private var selectedCategoryFilter: String? = null
 
     private val pickCustomMediaLauncher =
         registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -55,14 +64,19 @@ class MainActivity : AppCompatActivity() {
 
         prefs = WallpaperPrefs(this)
 
+        pageGallery = findViewById(R.id.pageGallery)
+        pageEffects = findViewById(R.id.pageEffects)
+        bottomNav = findViewById(R.id.bottomNav)
+        categoryChipScroll = findViewById(R.id.categoryChipScroll)
+        downloadsActionBar = findViewById(R.id.downloadsActionBar)
+        tvTabHeading = findViewById(R.id.tvTabHeading)
+        tvTabSubheading = findViewById(R.id.tvTabSubheading)
+        chipGroupCategoryFilter = findViewById(R.id.chipGroupCategoryFilter)
+
+        val btnSetWallpaperTop: MaterialButton = findViewById(R.id.btnSetWallpaperTop)
         val btnSetWallpaper: MaterialButton = findViewById(R.id.btnSetWallpaper)
         val btnTestNext: MaterialButton = findViewById(R.id.btnTestNext)
-        val btnOpenDownloads: MaterialButton = findViewById(R.id.btnOpenDownloads)
         val btnAddCustom: MaterialButton = findViewById(R.id.btnAddCustom)
-
-        pageHome = findViewById(R.id.pageHome)
-        pageDownloads = findViewById(R.id.pageDownloads)
-        bottomNav = findViewById(R.id.bottomNav)
 
         switchAnime = findViewById(R.id.switchAnime)
         switchCars = findViewById(R.id.switchCars)
@@ -83,6 +97,12 @@ class MainActivity : AppCompatActivity() {
         adapter = WallpaperAdapter(
             context = this,
             prefs = prefs,
+            onOpenDetail = { item ->
+                val detailIntent = Intent(this, WallpaperDetailActivity::class.java).apply {
+                    putExtra(WallpaperDetailActivity.EXTRA_WALLPAPER_ID, item.id)
+                }
+                startActivity(detailIntent)
+            },
             onToggleChanged = { item, enabled ->
                 prefs.setWallpaperEnabled(item.id, enabled)
                 updateSelectionCount()
@@ -90,7 +110,7 @@ class MainActivity : AppCompatActivity() {
             },
             onRemoveCustom = { item ->
                 prefs.removeCustomWallpaper(item.id)
-                refreshWallpaperGrid()
+                refreshCurrentTab()
                 notifyWallpaperConfigChanged()
             },
             onPreviewNow = { item ->
@@ -101,36 +121,13 @@ class MainActivity : AppCompatActivity() {
         rvWallpapers.layoutManager = GridLayoutManager(this, 2)
         rvWallpapers.adapter = adapter
 
+        setupCategoryFilterChips()
         setupEffectsControls()
         setupCategorySwitches()
 
-        btnSetWallpaper.setOnClickListener {
-            launchLiveWallpaperPicker()
-        }
-
-        btnTestNext.setOnClickListener {
-            sendTestNextBroadcast()
-        }
-
-        btnOpenDownloads.setOnClickListener {
-            bottomNav.selectedItemId = R.id.nav_downloads
-        }
-
-        bottomNav.setOnItemSelectedListener { item ->
-            when (item.itemId) {
-                R.id.nav_home -> {
-                    pageHome.visibility = View.VISIBLE
-                    pageDownloads.visibility = View.GONE
-                    true
-                }
-                R.id.nav_downloads -> {
-                    pageHome.visibility = View.GONE
-                    pageDownloads.visibility = View.VISIBLE
-                    true
-                }
-                else -> false
-            }
-        }
+        btnSetWallpaperTop.setOnClickListener { launchLiveWallpaperPicker() }
+        btnSetWallpaper.setOnClickListener { launchLiveWallpaperPicker() }
+        btnTestNext.setOnClickListener { sendTestNextBroadcast() }
 
         btnAddCustom.setOnClickListener {
             try {
@@ -140,12 +137,87 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        refreshWallpaperGrid()
+        bottomNav.setOnItemSelectedListener { item ->
+            currentTabId = item.itemId
+            refreshCurrentTab()
+            true
+        }
+
+        refreshCurrentTab()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshCurrentTab()
     }
 
     override fun onDestroy() {
         adapter.release()
         super.onDestroy()
+    }
+
+    private fun setupCategoryFilterChips() {
+        chipGroupCategoryFilter.check(R.id.chipCatAll)
+        chipGroupCategoryFilter.setOnCheckedStateChangeListener { _, checkedIds ->
+            val id = checkedIds.firstOrNull() ?: R.id.chipCatAll
+            selectedCategoryFilter = when (id) {
+                R.id.chipCatAnime -> WallpaperItem.CAT_ANIME
+                R.id.chipCatCars -> WallpaperItem.CAT_CARS
+                R.id.chipCatNature -> WallpaperItem.CAT_NATURE
+                R.id.chipCatBusiness -> WallpaperItem.CAT_BUSINESS
+                R.id.chipCatCustom -> WallpaperItem.CAT_CUSTOM
+                else -> null
+            }
+            refreshCurrentTab()
+        }
+    }
+
+    private fun refreshCurrentTab() {
+        val all = WallpaperRepository.loadAllWallpapers(this, prefs)
+        updateSelectionCount(all)
+
+        if (currentTabId == R.id.nav_effects) {
+            pageGallery.visibility = View.GONE
+            pageEffects.visibility = View.VISIBLE
+            return
+        }
+
+        pageGallery.visibility = View.VISIBLE
+        pageEffects.visibility = View.GONE
+
+        val displayed: List<WallpaperItem> = when (currentTabId) {
+            R.id.nav_new -> {
+                tvTabHeading.setText(R.string.new_tab_title)
+                tvTabSubheading.setText(R.string.new_tab_subtitle)
+                tvTabSubheading.visibility = View.VISIBLE
+                categoryChipScroll.visibility = View.GONE
+                downloadsActionBar.visibility = View.GONE
+                // Show 4D cutout wallpapers first, then all others
+                all.sortedByDescending { it.foregroundPath != null }
+            }
+
+            R.id.nav_downloads -> {
+                tvTabHeading.setText(R.string.downloads_title)
+                tvTabSubheading.setText(R.string.downloads_subtitle)
+                tvTabSubheading.visibility = View.VISIBLE
+                categoryChipScroll.visibility = View.GONE
+                downloadsActionBar.visibility = View.VISIBLE
+                all.filter { prefs.isWallpaperEnabled(it.id) || it.category == WallpaperItem.CAT_CUSTOM }
+            }
+
+            else -> {
+                // nav_home
+                tvTabHeading.setText(R.string.app_subtitle)
+                tvTabSubheading.visibility = View.GONE
+                categoryChipScroll.visibility = View.VISIBLE
+                downloadsActionBar.visibility = View.GONE
+                val cat = selectedCategoryFilter
+                if (cat == null) all else all.filter { it.category == cat }
+            }
+        }
+
+        adapter.submitList(displayed)
+        tvEmptyState.visibility = if (displayed.isEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun setupEffectsControls() {
@@ -195,22 +267,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun sendPreviewSpecificWallpaper(item: WallpaperItem) {
-        try {
-            val intent = Intent(ParallaxWallpaperService.ACTION_PREVIEW_WALLPAPER).apply {
-                setPackage(packageName)
-                putExtra(ParallaxWallpaperService.EXTRA_WALLPAPER_ID, item.id)
-            }
-            sendBroadcast(intent)
-            Toast.makeText(
-                this,
-                getString(R.string.toast_applied_now, item.title),
-                Toast.LENGTH_SHORT
-            ).show()
-        } catch (_: Exception) {
-        }
-    }
-
     private fun setupCategorySwitches() {
         bindCategorySwitch(switchAnime, WallpaperItem.CAT_ANIME)
         bindCategorySwitch(switchCars, WallpaperItem.CAT_CARS)
@@ -224,23 +280,15 @@ class MainActivity : AppCompatActivity() {
         sw.isChecked = prefs.isCategoryEnabled(category)
         sw.setOnCheckedChangeListener { _, isChecked ->
             prefs.setCategoryEnabled(category, isChecked)
-            refreshWallpaperGrid()
+            updateSelectionCount()
             notifyWallpaperConfigChanged()
         }
-    }
-
-    private fun refreshWallpaperGrid() {
-        val all = WallpaperRepository.loadAllWallpapers(this, prefs)
-        val visible = all.filter { prefs.isCategoryEnabled(it.category) }
-        adapter.submitList(visible)
-        tvEmptyState.visibility = if (visible.isEmpty()) View.VISIBLE else View.GONE
-        updateSelectionCount(all)
     }
 
     private fun updateSelectionCount(allItems: List<WallpaperItem>? = null) {
         val all = allItems ?: WallpaperRepository.loadAllWallpapers(this, prefs)
         val activeCount = prefs.getEligibleWallpapers(all).size
-        tvSelectionCount.text = "$activeCount active"
+        tvSelectionCount.text = "$activeCount active in 4D rotation"
     }
 
     private fun launchLiveWallpaperPicker() {
@@ -272,6 +320,22 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun sendPreviewSpecificWallpaper(item: WallpaperItem) {
+        try {
+            val intent = Intent(ParallaxWallpaperService.ACTION_PREVIEW_WALLPAPER).apply {
+                setPackage(packageName)
+                putExtra(ParallaxWallpaperService.EXTRA_WALLPAPER_ID, item.id)
+            }
+            sendBroadcast(intent)
+            Toast.makeText(
+                this,
+                getString(R.string.toast_applied_now, item.title),
+                Toast.LENGTH_SHORT
+            ).show()
+        } catch (_: Exception) {
+        }
+    }
+
     private fun notifyWallpaperConfigChanged() {
         try {
             val intent = Intent(ParallaxWallpaperService.ACTION_CONFIG_CHANGED).apply {
@@ -292,7 +356,6 @@ class MainActivity : AppCompatActivity() {
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
             } catch (_: SecurityException) {
-                // Some providers do not support persistable permissions; still attempt to store
             } catch (_: Exception) {
             }
 
@@ -312,7 +375,7 @@ class MainActivity : AppCompatActivity() {
                 prefs.setCategoryEnabled(WallpaperItem.CAT_CUSTOM, true)
                 switchCustom.isChecked = true
             }
-            refreshWallpaperGrid()
+            refreshCurrentTab()
             notifyWallpaperConfigChanged()
             Toast.makeText(
                 this,

@@ -18,6 +18,7 @@ import java.util.concurrent.Executors
 class WallpaperAdapter(
     private val context: Context,
     private val prefs: WallpaperPrefs,
+    private val onOpenDetail: (WallpaperItem) -> Unit,
     private val onToggleChanged: (WallpaperItem, Boolean) -> Unit,
     private val onRemoveCustom: (WallpaperItem) -> Unit,
     private val onPreviewNow: (WallpaperItem) -> Unit
@@ -64,6 +65,7 @@ class WallpaperAdapter(
     inner class WallpaperViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val ivThumbnail: ImageView = itemView.findViewById(R.id.ivThumbnail)
         private val tvCategoryBadge: TextView = itemView.findViewById(R.id.tvCategoryBadge)
+        private val tvDepthBadge: TextView = itemView.findViewById(R.id.tvDepthBadge)
         private val ivVideoBadge: ImageView = itemView.findViewById(R.id.ivVideoBadge)
         private val cbEnabled: CheckBox = itemView.findViewById(R.id.cbEnabled)
         private val tvWallpaperTitle: TextView = itemView.findViewById(R.id.tvWallpaperTitle)
@@ -72,8 +74,17 @@ class WallpaperAdapter(
         fun bind(item: WallpaperItem) {
             tvWallpaperTitle.text = item.title
             tvCategoryBadge.text = item.category
-            ivVideoBadge.visibility =
-                if (item.mediaType == MediaType.CUSTOM_VIDEO) View.VISIBLE else View.GONE
+
+            if (item.mediaType == MediaType.CUSTOM_VIDEO) {
+                tvDepthBadge.visibility = View.GONE
+                ivVideoBadge.visibility = View.VISIBLE
+            } else {
+                ivVideoBadge.visibility = View.GONE
+                tvDepthBadge.visibility = View.VISIBLE
+                tvDepthBadge.setText(
+                    if (item.foregroundPath != null) R.string.badge_4d else R.string.badge_3d
+                )
+            }
 
             val isCustom = item.category == WallpaperItem.CAT_CUSTOM
             btnRemoveCustom.visibility = if (isCustom) View.VISIBLE else View.GONE
@@ -87,10 +98,12 @@ class WallpaperAdapter(
                 onToggleChanged(item, isChecked)
             }
 
+            // Tap card -> Open Full-Screen Live 4D Preview
             itemView.setOnClickListener {
-                cbEnabled.isChecked = !cbEnabled.isChecked
+                onOpenDetail(item)
             }
 
+            // Long-press card -> Instant Apply
             itemView.setOnLongClickListener {
                 onPreviewNow(item)
                 true
