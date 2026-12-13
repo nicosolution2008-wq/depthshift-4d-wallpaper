@@ -2,7 +2,12 @@ package com.depthshift.wallpaper
 
 import android.app.WallpaperManager
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
@@ -18,9 +23,19 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.slider.Slider
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.math.atan2
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), SensorEventListener {
+
+    private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private lateinit var prefs: WallpaperPrefs
     private lateinit var adapter: WallpaperAdapter
@@ -36,8 +51,8 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var switchAnime: MaterialSwitch
     private lateinit var switchCars: MaterialSwitch
+    private lateinit var switchClassic: MaterialSwitch
     private lateinit var switchNature: MaterialSwitch
-    private lateinit var switchBusiness: MaterialSwitch
     private lateinit var switchCustom: MaterialSwitch
 
     private lateinit var sliderParallaxIntensity: Slider
@@ -49,6 +64,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvSelectionCount: TextView
     private lateinit var tvEmptyState: TextView
     private lateinit var rvWallpapers: RecyclerView
+
+    private var sensorManager: SensorManager? = null
+    private var activeSensor: Sensor? = null
+    private var activeSensorType: Int = Sensor.TYPE_ROTATION_VECTOR
+    private val rotationMatrix = FloatArray(9)
+    private val orientationAngles = FloatArray(3)
+    private var hasBaseline = false
+    private var baselinePitch = 0f
+    private var baselineRoll = 0f
+    private var filteredTiltX = 0f
+    private var filteredTiltY = 0f
 
     private var currentTabId: Int = R.id.nav_home
     private var selectedCategoryFilter: String? = null
@@ -80,8 +106,8 @@ class MainActivity : AppCompatActivity() {
 
         switchAnime = findViewById(R.id.switchAnime)
         switchCars = findViewById(R.id.switchCars)
+        switchClassic = findViewById(R.id.switchClassic)
         switchNature = findViewById(R.id.switchNature)
-        switchBusiness = findViewById(R.id.switchBusiness)
         switchCustom = findViewById(R.id.switchCustom)
 
         sliderParallaxIntensity = findViewById(R.id.sliderParallaxIntensity)
@@ -118,8 +144,22 @@ class MainActivity : AppCompatActivity() {
             }
         )
 
-        rvWallpapers.layoutManager = GridLayoutManager(this, 2)
+        val gridLayoutManager = GridLayoutManager(this, 2).apply {
+            spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+                override fun getSpanSize(position: Int): Int {
+                    return if (adapter.isHeroPosition(position)) 2 else 1
+                }
+            }
+        }
+        rvWallpapers.layoutManager = gridLayoutManager
         rvWallpapers.adapter = adapter
+
+        sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        val rot = sensorManager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+        val grav = sensorManager?.getDefaultSensor(Sensor.TYPE_GRAVITY)
+        val accel = sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        activeSensor = rot ?: grav ?: accel
+        activeSensorType = activeSensor?.type ?: Sensor.TYPE_ROTATION_VECTOR
 
         setupCategoryFilterChips()
         setupEffectsControls()
@@ -144,16 +184,88 @@ class MainActivity : AppCompatActivity() {
         }
 
         refreshCurrentTab()
+        loadDynamicRemoteFeedAsync()
     }
 
     override fun onResume() {
         super.onResume()
+        hasBaseline = false
         refreshCurrentTab()
+        adapter.resumeAllPreviews()
+        try {
+            val sm = sensorManager
+            val sensor = activeSensor
+            if (sm != null && sensor != null) {
+                sm.registerListener(this, sensor, SensorManager.SENSOR_DELAY_UI)
+            }
+        } catch (_: Throwable) {
+        }
+    }
+
+    override fun onPause() {
+        try {
+            sensorManager?.unregisterListener(this)
+        } catch (_: Throwable) {
+        }
+        adapter.pauseAllPreviews()
+        super.onPause()
     }
 
     override fun onDestroy() {
+        uiScope.cancel()
         adapter.release()
         super.onDestroy()
+    }
+
+    override fun onSensorChanged(event: SensorEvent?) {
+        if (event == null || event.sensor.type != activeSensorType) return
+        try {
+            val pitch: Float
+            val roll: Float
+            if (activeSensorType == Sensor.TYPE_ROTATION_VECTOR) {
+                SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
+                SensorManager.getOrientation(rotationMatrix, orientationAngles)
+                pitch = orientationAngles[1]
+                roll = orientationAngles[2]
+            } else {
+                val ax = event.values[0]
+                val ay = event.values[1]
+                val az = event.values[2]
+                val norm = sqrt(ax * ax + ay * ay + az * az).coerceAtLeast(0.001f)
+                roll = atan2(-ax, az)
+                pitch = atan2(ay, norm)
+            }
+
+            if (!hasBaseline) {
+                baselinePitch = pitch
+                baselineRoll = roll
+                hasBaseline = true
+            }
+            baselinePitch += (pitch - baselinePitch) * 0.002f
+            baselineRoll += (roll - baselineRoll) * 0.002f
+
+            val rawX = ((roll - baselineRoll) / 0.35f).coerceIn(-1f, 1f)
+            val rawY = ((pitch - baselinePitch) / 0.35f).coerceIn(-1f, 1f)
+            filteredTiltX += 0.16f * (rawX - filteredTiltX)
+            filteredTiltY += 0.16f * (rawY - filteredTiltY)
+
+            adapter.applyTilt(filteredTiltX, filteredTiltY)
+        } catch (_: Throwable) {
+        }
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
+    }
+
+    private fun loadDynamicRemoteFeedAsync() {
+        uiScope.launch {
+            val remoteItems = withContext(Dispatchers.IO) {
+                DynamicFeedLoader.fetchDynamicRemoteItems()
+            }
+            if (remoteItems.isNotEmpty()) {
+                refreshCurrentTab()
+            }
+        }
     }
 
     private fun setupCategoryFilterChips() {
@@ -163,8 +275,8 @@ class MainActivity : AppCompatActivity() {
             selectedCategoryFilter = when (id) {
                 R.id.chipCatAnime -> WallpaperItem.CAT_ANIME
                 R.id.chipCatCars -> WallpaperItem.CAT_CARS
+                R.id.chipCatClassic -> WallpaperItem.CAT_CLASSIC
                 R.id.chipCatNature -> WallpaperItem.CAT_NATURE
-                R.id.chipCatBusiness -> WallpaperItem.CAT_BUSINESS
                 R.id.chipCatCustom -> WallpaperItem.CAT_CUSTOM
                 else -> null
             }
@@ -177,6 +289,7 @@ class MainActivity : AppCompatActivity() {
         updateSelectionCount(all)
 
         if (currentTabId == R.id.nav_effects) {
+            adapter.pauseAllPreviews()
             pageGallery.visibility = View.GONE
             pageEffects.visibility = View.VISIBLE
             return
@@ -185,6 +298,7 @@ class MainActivity : AppCompatActivity() {
         pageGallery.visibility = View.VISIBLE
         pageEffects.visibility = View.GONE
 
+        var heroItem: WallpaperItem? = null
         val displayed: List<WallpaperItem> = when (currentTabId) {
             R.id.nav_new -> {
                 tvTabHeading.setText(R.string.new_tab_title)
@@ -192,8 +306,9 @@ class MainActivity : AppCompatActivity() {
                 tvTabSubheading.visibility = View.VISIBLE
                 categoryChipScroll.visibility = View.GONE
                 downloadsActionBar.visibility = View.GONE
-                // Show 4D cutout wallpapers first, then all others
-                all.sortedByDescending { it.foregroundPath != null }
+                all.sortedByDescending {
+                    (if (it.isFeatured) 4 else 0) + (if (it.isVideo) 2 else 0)
+                }
             }
 
             R.id.nav_downloads -> {
@@ -206,18 +321,25 @@ class MainActivity : AppCompatActivity() {
             }
 
             else -> {
-                // nav_home
                 tvTabHeading.setText(R.string.app_subtitle)
                 tvTabSubheading.visibility = View.GONE
                 categoryChipScroll.visibility = View.VISIBLE
                 downloadsActionBar.visibility = View.GONE
                 val cat = selectedCategoryFilter
-                if (cat == null) all else all.filter { it.category == cat }
+                val filtered = if (cat == null) all else all.filter { it.category == cat }
+                if (filtered.size > 1) {
+                    val chosenHero = filtered.firstOrNull { it.isFeatured } ?: filtered.first()
+                    heroItem = chosenHero
+                    filtered.filterNot { it.id == chosenHero.id }
+                } else {
+                    filtered
+                }
             }
         }
 
-        adapter.submitList(displayed)
-        tvEmptyState.visibility = if (displayed.isEmpty()) View.VISIBLE else View.GONE
+        adapter.submitWallpapers(heroItem, displayed)
+        val totalShown = displayed.size + (if (heroItem != null) 1 else 0)
+        tvEmptyState.visibility = if (totalShown == 0) View.VISIBLE else View.GONE
     }
 
     private fun setupEffectsControls() {
@@ -236,10 +358,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         val checkedChipId = when (prefs.getEntranceStyle()) {
-            WallpaperPrefs.ENTRANCE_ZOOM_BURST -> R.id.chipStyleZoomBurst
+            WallpaperPrefs.ENTRANCE_SLIDE_UP -> R.id.chipStyleSlideUp
             WallpaperPrefs.ENTRANCE_SLIDE_SIDE -> R.id.chipStyleSlideSide
             WallpaperPrefs.ENTRANCE_NONE -> R.id.chipStyleNone
-            else -> R.id.chipStyleSlideUp
+            else -> R.id.chipStyleZoomBurst
         }
         chipGroupUnlockStyle.check(checkedChipId)
         chipGroupUnlockStyle.setOnCheckedStateChangeListener { _, checkedIds ->
@@ -270,8 +392,8 @@ class MainActivity : AppCompatActivity() {
     private fun setupCategorySwitches() {
         bindCategorySwitch(switchAnime, WallpaperItem.CAT_ANIME)
         bindCategorySwitch(switchCars, WallpaperItem.CAT_CARS)
+        bindCategorySwitch(switchClassic, WallpaperItem.CAT_CLASSIC)
         bindCategorySwitch(switchNature, WallpaperItem.CAT_NATURE)
-        bindCategorySwitch(switchBusiness, WallpaperItem.CAT_BUSINESS)
         bindCategorySwitch(switchCustom, WallpaperItem.CAT_CUSTOM)
     }
 
@@ -327,11 +449,7 @@ class MainActivity : AppCompatActivity() {
                 putExtra(ParallaxWallpaperService.EXTRA_WALLPAPER_ID, item.id)
             }
             sendBroadcast(intent)
-            Toast.makeText(
-                this,
-                getString(R.string.toast_applied_now, item.title),
-                Toast.LENGTH_SHORT
-            ).show()
+            Toast.makeText(this, getString(R.string.toast_applied_now, item.title), Toast.LENGTH_SHORT).show()
         } catch (_: Exception) {
         }
     }
@@ -348,7 +466,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun handlePickedMediaUris(uris: List<Uri>) {
         if (uris.isEmpty()) return
-        var added = 0
+        var addedCount = 0
+
         for (uri in uris) {
             try {
                 contentResolver.takePersistableUriPermission(
@@ -360,49 +479,45 @@ class MainActivity : AppCompatActivity() {
             }
 
             try {
-                val mime = contentResolver.getType(uri) ?: ""
-                val isVideo = mime.startsWith("video/") ||
-                    uri.toString().lowercase().endsWith(".mp4")
-                val title = queryDisplayName(uri) ?: if (isVideo) "Custom Video" else "Custom Photo"
-                prefs.addCustomWallpaper(uri.toString(), title, isVideo)
-                added++
+                val mime = contentResolver.getType(uri).orEmpty().lowercase()
+                val name = resolveDisplayName(uri)
+                val isVideo = mime.startsWith("video/") || name.endsWith(".mp4", ignoreCase = true)
+                prefs.addCustomWallpaper(
+                    uriString = uri.toString(),
+                    title = name.substringBeforeLast('.').ifBlank { if (isVideo) "Custom Video" else "Custom Photo" },
+                    isVideo = isVideo
+                )
+                addedCount++
             } catch (_: Exception) {
             }
         }
 
-        if (added > 0) {
-            if (!prefs.isCategoryEnabled(WallpaperItem.CAT_CUSTOM)) {
-                prefs.setCategoryEnabled(WallpaperItem.CAT_CUSTOM, true)
-                switchCustom.isChecked = true
-            }
+        if (addedCount > 0) {
+            prefs.setCategoryEnabled(WallpaperItem.CAT_CUSTOM, true)
+            switchCustom.isChecked = true
             refreshCurrentTab()
             notifyWallpaperConfigChanged()
             Toast.makeText(
                 this,
-                getString(R.string.toast_custom_added, added),
+                getString(R.string.toast_custom_added, addedCount),
                 Toast.LENGTH_SHORT
             ).show()
         }
     }
 
-    private fun queryDisplayName(uri: Uri): String? {
+    private fun resolveDisplayName(uri: Uri): String {
         return try {
-            contentResolver.query(
-                uri,
-                arrayOf(OpenableColumns.DISPLAY_NAME),
-                null,
-                null,
-                null
-            )?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    if (idx >= 0) cursor.getString(idx) else null
-                } else {
-                    null
-                }
-            }
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        if (idx >= 0) cursor.getString(idx) else ""
+                    } else {
+                        ""
+                    }
+                }.orEmpty().ifBlank { uri.lastPathSegment ?: "Custom Media" }
         } catch (_: Exception) {
-            null
+            uri.lastPathSegment ?: "Custom Media"
         }
     }
 }

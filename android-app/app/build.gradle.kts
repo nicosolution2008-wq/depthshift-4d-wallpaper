@@ -1,6 +1,21 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+}
+
+val localProps = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) {
+        file.inputStream().use { load(it) }
+    }
+}
+
+fun localProp(key: String, default: String = ""): String {
+    return (localProps.getProperty(key) ?: System.getenv(key) ?: default)
+        .replace("\\", "\\\\")
+        .replace("\"", "\\\"")
 }
 
 android {
@@ -11,8 +26,17 @@ android {
         applicationId = "com.depthshift.wallpaper"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "2.0.0"
+
+        // Paste your free API keys in android-app/local.properties (never committed to git)
+        buildConfigField("String", "PEXELS_API_KEY", "\"${localProp("PEXELS_API_KEY")}\"")
+        buildConfigField("String", "TENOR_API_KEY", "\"${localProp("TENOR_API_KEY")}\"")
+        buildConfigField("String", "REMOTE_FEED_URL", "\"${localProp("REMOTE_FEED_URL")}\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     buildTypes {
@@ -50,4 +74,13 @@ dependencies {
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
     implementation("androidx.cardview:cardview:1.0.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+
+    // Media3 ExoPlayer (60fps hardware-accelerated looping MP4 + disk cache)
+    implementation("androidx.media3:media3-exoplayer:1.2.1")
+    implementation("androidx.media3:media3-ui:1.2.1")
+    implementation("androidx.media3:media3-datasource:1.2.1")
+
+    // Coil (fast disk-cached thumbnails & images)
+    implementation("io.coil-kt:coil:2.6.0")
 }

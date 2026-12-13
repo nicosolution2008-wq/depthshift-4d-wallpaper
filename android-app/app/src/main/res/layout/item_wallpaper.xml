@@ -1,18 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/cardGridItem"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="6dp"
     app:cardBackgroundColor="@color/surface_card"
-    app:cardCornerRadius="16dp"
-    app:cardElevation="3dp"
+    app:cardCornerRadius="22dp"
+    app:cardElevation="5dp"
     app:strokeColor="@color/divider_subtle"
     app:strokeWidth="1dp">
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="255dp"
+        android:layout_height="264dp"
         android:background="@color/amoled_bg">
 
         <ImageView
@@ -22,28 +23,41 @@
             android:contentDescription="@string/app_name"
             android:scaleType="centerCrop" />
 
+        <!-- Controlled live muted MP4 preview surface (pooled to avoid decoder exhaustion) -->
+        <TextureView
+            android:id="@+id/tvVideoPreview"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="110dp"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_fade_bottom" />
+
         <!-- Top Left: Category Pill -->
         <TextView
             android:id="@+id/tvCategoryBadge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|start"
-            android:layout_margin="8dp"
-            android:background="#B3050505"
-            android:paddingStart="8dp"
+            android:layout_margin="10dp"
+            android:background="@drawable/bg_pill_badge"
+            android:paddingStart="9dp"
             android:paddingTop="3dp"
-            android:paddingEnd="8dp"
+            android:paddingEnd="9dp"
             android:paddingBottom="3dp"
             android:textColor="@color/text_primary"
             android:textSize="10sp"
             android:textStyle="bold" />
 
-        <!-- Top Right: 4D / 3D Badge or Video Badge -->
+        <!-- Top Right: 4D/BOOM Badge + Play Ring -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|end"
-            android:layout_margin="8dp"
+            android:layout_margin="10dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -51,40 +65,39 @@
                 android:id="@+id/tvDepthBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="#CC050505"
-                android:paddingStart="7dp"
+                android:background="@drawable/bg_pill_badge"
+                android:paddingStart="8dp"
                 android:paddingTop="3dp"
-                android:paddingEnd="7dp"
+                android:paddingEnd="8dp"
                 android:paddingBottom="3dp"
-                android:text="@string/badge_4d"
+                android:text="@string/badge_boom"
                 android:textColor="@color/accent_cyan"
-                android:textSize="10sp"
+                android:textSize="9sp"
                 android:textStyle="bold" />
 
             <ImageView
                 android:id="@+id/ivVideoBadge"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
                 android:layout_marginStart="4dp"
-                android:background="#CC050505"
+                android:background="@drawable/bg_pill_badge"
                 android:contentDescription="@string/app_name"
-                android:padding="4dp"
+                android:padding="3dp"
                 android:src="@drawable/ic_video_badge"
                 android:visibility="gone" />
         </LinearLayout>
 
-        <!-- Bottom Overlay Bar -->
+        <!-- Bottom Title + Rotation Checkbox -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom"
-            android:background="#C4050505"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="10dp"
-            android:paddingTop="6dp"
-            android:paddingEnd="6dp"
-            android:paddingBottom="6dp">
+            android:paddingStart="12dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="4dp"
+            android:paddingBottom="8dp">
 
             <LinearLayout
                 android:layout_width="0dp"

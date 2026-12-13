@@ -3,14 +3,17 @@ package com.depthshift.wallpaper
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.SurfaceTexture
-import android.media.MediaPlayer
-import android.net.Uri
 import android.opengl.GLES11Ext
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.opengl.GLUtils
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.Surface
+import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
+import androidx.media3.exoplayer.ExoPlayer
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
@@ -28,7 +31,6 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
         )
     )
 
-    // Top-left origin UVs for GLUtils.texImage2D bitmaps
     private val bitmapTexCoords: FloatBuffer = createFloatBuffer(
         floatArrayOf(
             0f, 1f,
@@ -38,7 +40,6 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
         )
     )
 
-    // Bottom-left origin UVs for SurfaceTexture + getTransformMatrix
     private val videoTexCoords: FloatBuffer = createFloatBuffer(
         floatArrayOf(
             0f, 0f,
@@ -63,12 +64,12 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private var hasFgTex = false
     private var isVideoMode = false
 
-    private var baseWidth = 1080
-    private var baseHeight = 2400
+    private var baseWidth = 720
+    private var baseHeight = 1280
     private var fgWidth = 720
     private var fgHeight = 1600
-    private var videoWidth = 1080
-    private var videoHeight = 1920
+    private var videoWidth = 720
+    private var videoHeight = 1280
 
     private var surfaceWidth = 1080
     private var surfaceHeight = 2400
@@ -92,7 +93,7 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private var parallaxIntensity = 1.0f
 
     @Volatile
-    private var entranceStyle = WallpaperPrefs.ENTRANCE_SLIDE_UP
+    private var entranceStyle = WallpaperPrefs.ENTRANCE_ZOOM_BURST
 
     @Volatile
     private var particlesEnabled = true
@@ -109,10 +110,14 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
     @Volatile
     private var isSurfaceReady = false
 
-    private var mediaPlayer: MediaPlayer? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var exoPlayer: ExoPlayer? = null
     private var surfaceTexture: SurfaceTexture? = null
     private var videoSurface: Surface? = null
     private val videoTexMatrix = FloatArray(16)
+
+    @Volatile
+    private var videoSessionId = 0L
 
     @Volatile
     private var videoFrameAvailable = false
@@ -143,27 +148,39 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
     fun pauseVideo() {
         videoPausedByVisibility = true
-        try {
-            mediaPlayer?.let { mp ->
-                if (mp.isPlaying) {
-                    mp.pause()
-                }
+        mainHandler.post {
+            try {
+                exoPlayer?.pause()
+            } catch (_: Exception) {
             }
-        } catch (_: Exception) {
         }
     }
 
     fun resumeVideo() {
         videoPausedByVisibility = false
-        try {
-            if (isVideoMode) {
-                mediaPlayer?.let { mp ->
-                    if (!mp.isPlaying) {
-                        mp.start()
+        mainHandler.post {
+            try {
+                if (isVideoMode) {
+                    exoPlayer?.play()
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun playBoomFromStart() {
+        videoPausedByVisibility = false
+        triggerEntranceAnimation()
+        mainHandler.post {
+            try {
+                if (isVideoMode) {
+                    exoPlayer?.let { player ->
+                        player.seekTo(0)
+                        player.play()
                     }
                 }
+            } catch (_: Exception) {
             }
-        } catch (_: Exception) {
         }
     }
 
@@ -189,11 +206,9 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         try {
-            // AMOLED #050505 fallback background
-            GLES20.glClearColor(0.0196f, 0.0196f, 0.0196f, 1.0f)
+            GLES20.glClearColor(0.0f, 0.0f, 0.0f, 1.0f)
             GLES20.glDisable(GLES20.GL_DEPTH_TEST)
 
-            // Reset stale GL texture IDs cleanly on EGL context recreation
             baseTexId = 0
             depthTexId = 0
             fgTexId = 0
@@ -230,7 +245,7 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
     override fun onDrawFrame(gl: GL10?) {
         try {
-            GLES20.glClearColor(0.0196f, 0.0196f, 0.0196f, 1.0f)
+            GLES20.glClearColor(0.0f, 0.0f, 0.0f, 1.0f)
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
 
             if (!isSurfaceReady) return
@@ -243,11 +258,9 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 loadWallpaperOnGlThread(toLoad, doAnim)
             }
 
-            // Smoothly interpolate sensor tilt every frame
             smoothTiltX += (targetTiltX - smoothTiltX) * 0.14f
             smoothTiltY += (targetTiltY - smoothTiltY) * 0.14f
 
-            // Compute 600ms cubic ease-out entrance animation progress
             val elapsed = (SystemClock.uptimeMillis() - entranceStartMs).coerceAtLeast(0L)
             val t = (elapsed.toFloat() / ENTRANCE_DURATION_MS).coerceIn(0f, 1f)
             val inv = 1f - t
@@ -266,7 +279,6 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 drawAmbientParticles()
             }
         } catch (_: Throwable) {
-            // Zero-crash guarantee: leave clean #050505 AMOLED screen
         }
     }
 
@@ -285,7 +297,7 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
         val uvScale = computeCenterCropUvScale(baseWidth, baseHeight)
         val effEased = if (entranceStyle == WallpaperPrefs.ENTRANCE_NONE) 1f else eased
-        val bgZoom = 1.12f + (0.05f * parallaxIntensity) + (1f - effEased) * 0.03f
+        val bgZoom = 1.10f + (0.05f * parallaxIntensity) + (1f - effEased) * 0.04f
         val bgAlpha = 0.85f + 0.15f * effEased
 
         GLES20.glUniform2f(GLES20.glGetUniformLocation(bgProgram, "uTilt"), smoothTiltX, smoothTiltY)
@@ -327,8 +339,6 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
         GLES20.glVertexAttribPointer(texLoc, 2, GLES20.GL_FLOAT, false, 0, bitmapTexCoords)
 
         val uvScale = computeCenterCropUvScale(fgWidth, fgHeight)
-
-        // 600ms cubic ease-out entrance styles
         var slideX = 0f
         var slideY = 0f
         var animScale = 1f
@@ -349,7 +359,6 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 animAlpha = eased
             }
             else -> {
-                // ENTRANCE_NONE
             }
         }
         val fgZoom = (1.06f + 0.03f * parallaxIntensity) * animScale
@@ -398,11 +407,42 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
         GLES20.glEnableVertexAttribArray(texLoc)
         GLES20.glVertexAttribPointer(texLoc, 2, GLES20.GL_FLOAT, false, 0, videoTexCoords)
 
+        var slideX = 0f
+        var slideY = 0f
+        var boomZoom = 1f
+        var boomAlpha = 1f
+        when (entranceStyle) {
+            WallpaperPrefs.ENTRANCE_ZOOM_BURST -> {
+                boomZoom = 0.86f + 0.14f * eased
+                boomAlpha = 0.72f + 0.28f * eased
+            }
+            WallpaperPrefs.ENTRANCE_SLIDE_UP -> {
+                slideY = -(1f - eased) * 0.08f
+                boomZoom = 0.94f + 0.06f * eased
+                boomAlpha = 0.78f + 0.22f * eased
+            }
+            WallpaperPrefs.ENTRANCE_SLIDE_SIDE -> {
+                slideX = -(1f - eased) * 0.08f
+                boomZoom = 0.94f + 0.06f * eased
+                boomAlpha = 0.78f + 0.22f * eased
+            }
+            else -> {
+            }
+        }
+
         val uvScale = computeCenterCropUvScale(videoWidth, videoHeight)
+        val totalZoom = (1.06f + 0.04f * parallaxIntensity) * boomZoom
+
         GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(videoProgram, "uTexMatrix"), 1, false, videoTexMatrix, 0)
         GLES20.glUniform2f(GLES20.glGetUniformLocation(videoProgram, "uUvScale"), uvScale[0], uvScale[1])
         GLES20.glUniform2f(GLES20.glGetUniformLocation(videoProgram, "uTilt"), smoothTiltX, smoothTiltY)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(videoProgram, "uAlpha"), 0.85f + 0.15f * eased)
+        GLES20.glUniform2f(GLES20.glGetUniformLocation(videoProgram, "uSlideOffset"), slideX, slideY)
+        GLES20.glUniform1f(GLES20.glGetUniformLocation(videoProgram, "uZoom"), totalZoom)
+        GLES20.glUniform1f(
+            GLES20.glGetUniformLocation(videoProgram, "uParallaxStrength"),
+            VIDEO_PARALLAX_STRENGTH * parallaxIntensity
+        )
+        GLES20.glUniform1f(GLES20.glGetUniformLocation(videoProgram, "uAlpha"), boomAlpha)
 
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, videoTexId)
@@ -454,8 +494,8 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
             releaseVideoPlayer()
             isVideoMode = false
 
-            if (item.mediaType == MediaType.CUSTOM_VIDEO) {
-                setupVideoOnGlThread(item.basePath)
+            if (item.isVideo) {
+                setupVideoOnGlThread(item)
                 if (triggerEntrance) {
                     triggerEntranceAnimation()
                 }
@@ -465,7 +505,7 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
             val baseBmp: Bitmap? = when (item.mediaType) {
                 MediaType.BUNDLED_IMAGE -> WallpaperRepository.decodeAssetBitmap(context, item.basePath)
                 MediaType.CUSTOM_IMAGE -> WallpaperRepository.decodeUriBitmap(context, item.basePath)
-                MediaType.CUSTOM_VIDEO -> null
+                else -> null
             }
 
             if (baseBmp != null) {
@@ -519,7 +559,7 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
         }
     }
 
-    private fun setupVideoOnGlThread(uriString: String) {
+    private fun setupVideoOnGlThread(item: WallpaperItem) {
         try {
             if (videoTexId == 0) {
                 val ids = IntArray(1)
@@ -548,6 +588,7 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 )
             }
 
+            val session = ++videoSessionId
             val st = SurfaceTexture(videoTexId).apply {
                 setOnFrameAvailableListener {
                     videoFrameAvailable = true
@@ -556,36 +597,49 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
             surfaceTexture = st
             val surf = Surface(st)
             videoSurface = surf
+            android.opengl.Matrix.setIdentityM(videoTexMatrix, 0)
+            videoWidth = 720
+            videoHeight = 1280
+            isVideoMode = true
 
-            val mp = MediaPlayer().apply {
-                setDataSource(context, Uri.parse(uriString))
-                setSurface(surf)
-                isLooping = true
-                setVolume(0f, 0f)
-                setOnVideoSizeChangedListener { _, w, h ->
-                    if (w > 0 && h > 0) {
-                        this@ParallaxRenderer.videoWidth = w
-                        this@ParallaxRenderer.videoHeight = h
-                    }
-                }
-                setOnPreparedListener { player ->
+            mainHandler.post {
+                if (session != videoSessionId) {
                     try {
-                        player.setVolume(0f, 0f)
-                        if (!videoPausedByVisibility) {
-                            player.start()
-                        }
+                        surf.release()
                     } catch (_: Exception) {
                     }
+                    try {
+                        st.release()
+                    } catch (_: Exception) {
+                    }
+                    return@post
                 }
-                setOnErrorListener { _, _, _ ->
+                try {
+                    exoPlayer?.setVideoSurface(null)
+                    exoPlayer?.stop()
+                    exoPlayer?.release()
+                    val player = ExoCacheProvider.buildPlayerFor(context, item).apply {
+                        repeatMode = Player.REPEAT_MODE_ONE
+                        volume = 0f
+                        setVideoSurface(surf)
+                        addListener(object : Player.Listener {
+                            override fun onVideoSizeChanged(videoSize: VideoSize) {
+                                if (videoSize.width > 0 && videoSize.height > 0) {
+                                    this@ParallaxRenderer.videoWidth = videoSize.width
+                                    this@ParallaxRenderer.videoHeight = videoSize.height
+                                }
+                            }
+                        })
+                        setMediaItem(ExoCacheProvider.mediaItemFor(item))
+                        prepare()
+                        seekTo(0)
+                        playWhenReady = !videoPausedByVisibility
+                    }
+                    exoPlayer = player
+                } catch (_: Throwable) {
                     isVideoMode = false
-                    true
                 }
-                prepareAsync()
             }
-            mediaPlayer = mp
-            android.opengl.Matrix.setIdentityM(videoTexMatrix, 0)
-            isVideoMode = true
         } catch (_: Throwable) {
             releaseVideoPlayer()
             isVideoMode = false
@@ -593,28 +647,31 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
     }
 
     private fun releaseVideoPlayer() {
-        try {
-            mediaPlayer?.stop()
-        } catch (_: Exception) {
-        }
-        try {
-            mediaPlayer?.release()
-        } catch (_: Exception) {
-        }
-        mediaPlayer = null
-
-        try {
-            videoSurface?.release()
-        } catch (_: Exception) {
-        }
+        videoSessionId++
+        val oldPlayer = exoPlayer
+        val oldSurf = videoSurface
+        val oldSt = surfaceTexture
+        exoPlayer = null
         videoSurface = null
-
-        try {
-            surfaceTexture?.release()
-        } catch (_: Exception) {
-        }
         surfaceTexture = null
         videoFrameAvailable = false
+
+        mainHandler.post {
+            try {
+                oldPlayer?.setVideoSurface(null)
+                oldPlayer?.stop()
+                oldPlayer?.release()
+            } catch (_: Exception) {
+            }
+            try {
+                oldSurf?.release()
+            } catch (_: Exception) {
+            }
+            try {
+                oldSt?.release()
+            } catch (_: Exception) {
+            }
+        }
     }
 
     private fun uploadTexture2D(existingId: Int, bitmap: Bitmap): Int {
@@ -697,6 +754,7 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
         private const val ENTRANCE_DURATION_MS = 600f
         private const val BG_PARALLAX_STRENGTH = 0.052f
         private const val FG_PARALLAX_STRENGTH = 0.115f
+        private const val VIDEO_PARALLAX_STRENGTH = 0.032f
 
         private const val COMMON_VERTEX_SHADER = """
             attribute vec2 aPosition;
@@ -749,7 +807,6 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     discard;
                 }
                 vec4 fg = texture2D(uFgTex, displacedUv);
-                // Soft 3D depth drop-shadow behind floating character/car
                 vec2 shadowUv = clamp(displacedUv - (uTilt * uParallaxStrength * 0.35) + vec2(0.0, 0.012), 0.0, 1.0);
                 float shadowAlpha = texture2D(uFgTex, shadowUv).a * 0.38 * (1.0 - fg.a);
                 vec3 finalRgb = mix(vec3(0.0, 0.0, 0.0), fg.rgb, fg.a);
@@ -766,11 +823,15 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
             uniform mat4 uTexMatrix;
             uniform vec2 uUvScale;
             uniform vec2 uTilt;
+            uniform vec2 uSlideOffset;
+            uniform float uZoom;
+            uniform float uParallaxStrength;
             uniform float uAlpha;
 
             void main() {
-                vec2 cropUv = (vTexCoord - 0.5) * uUvScale / 1.05 + 0.5;
-                vec2 parallaxUv = clamp(cropUv + uTilt * 0.018, 0.002, 0.998);
+                vec2 shifted = vTexCoord + uSlideOffset;
+                vec2 cropUv = (shifted - 0.5) * uUvScale / uZoom + 0.5;
+                vec2 parallaxUv = clamp(cropUv + uTilt * uParallaxStrength, 0.002, 0.998);
                 vec2 transformed = (uTexMatrix * vec4(parallaxUv, 0.0, 1.0)).xy;
                 vec4 color = texture2D(uVideoTex, transformed);
                 gl_FragColor = vec4(color.rgb * uAlpha, 1.0);

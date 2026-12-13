@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="amoled_bg">#050505</color>
-    <color name="surface_card">#11141B</color>
-    <color name="surface_elevated">#191E28</color>
+    <color name="amoled_bg">#000000</color>
+    <color name="surface_card">#0B0F17</color>
+    <color name="surface_elevated">#141A26</color>
+    <color name="glass_surface">#E60D121C</color>
+    <color name="glass_border">#2BFFFFFF</color>
     <color name="accent_cyan">#00E5FF</color>
-    <color name="accent_gold">#D4AF37</color>
-    <color name="text_primary">#F4F7FB</color>
-    <color name="text_secondary">#9BA5B8</color>
-    <color name="divider_subtle">#222836</color>
+    <color name="accent_cyan_dim">#2600E5FF</color>
+    <color name="accent_gold">#FFD166</color>
+    <color name="accent_purple">#A855F7</color>
+    <color name="text_primary">#F8FAFC</color>
+    <color name="text_secondary">#94A3B8</color>
+    <color name="divider_subtle">#1E293B</color>
     <color name="danger_red">#FF5252</color>
 </resources>

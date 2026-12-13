@@ -58,7 +58,7 @@ class WallpaperPrefs(context: Context) {
     }
 
     fun getEntranceStyle(): Int {
-        return prefs.getInt(KEY_ENTRANCE_STYLE, ENTRANCE_SLIDE_UP)
+        return prefs.getInt(KEY_ENTRANCE_STYLE, ENTRANCE_ZOOM_BURST)
     }
 
     fun setEntranceStyle(style: Int) {
@@ -101,13 +101,13 @@ class WallpaperPrefs(context: Context) {
                             mediaType = if (isVideo) MediaType.CUSTOM_VIDEO else MediaType.CUSTOM_IMAGE,
                             basePath = uri,
                             depthPath = null,
-                            foregroundPath = null
+                            foregroundPath = null,
+                            isBoomIntro = true
                         )
                     )
                 }
             }
         } catch (_: Exception) {
-            // Return whatever parsed cleanly
         }
         return result
     }
@@ -126,7 +126,8 @@ class WallpaperPrefs(context: Context) {
             mediaType = if (isVideo) MediaType.CUSTOM_VIDEO else MediaType.CUSTOM_IMAGE,
             basePath = uriString,
             depthPath = null,
-            foregroundPath = null
+            foregroundPath = null,
+            isBoomIntro = true
         )
         current.add(item)
         saveCustomWallpapers(current)
@@ -155,7 +156,6 @@ class WallpaperPrefs(context: Context) {
             }
             prefs.edit().putString(KEY_CUSTOM_ITEMS, arr.toString()).apply()
         } catch (_: Exception) {
-            // Ignore serialization errors safely
         }
     }
 
@@ -178,11 +178,7 @@ class WallpaperPrefs(context: Context) {
         } else {
             val lastIdx = eligible.indexOfFirst { it.id == lastId }
             val nextIdx = if (lastIdx >= 0) (lastIdx + 1) % eligible.size else 0
-            var candidate = eligible[nextIdx]
-            if (candidate.id == lastId && eligible.size > 1) {
-                candidate = eligible[(nextIdx + 1) % eligible.size]
-            }
-            candidate
+            eligible[nextIdx]
         }
 
         setLastShownId(chosen.id)
@@ -190,19 +186,19 @@ class WallpaperPrefs(context: Context) {
     }
 
     companion object {
+        private const val PREFS_NAME = "depthshift_4d_prefs"
+        private const val KEY_CAT_PREFIX = "cat_enabled_"
+        private const val KEY_DISABLED_IDS = "disabled_wallpaper_ids"
+        private const val KEY_LAST_SHOWN_ID = "last_shown_wallpaper_id"
+        private const val KEY_CUSTOM_ITEMS = "custom_wallpapers_json"
+        private const val KEY_PARALLAX_INTENSITY = "parallax_intensity_v2"
+        private const val KEY_ENTRANCE_STYLE = "entrance_style_v2"
+        private const val KEY_AUTO_SWITCH = "auto_switch_on_unlock"
+        private const val KEY_PARTICLES_ENABLED = "ambient_particles_enabled"
+
         const val ENTRANCE_SLIDE_UP = 0
         const val ENTRANCE_ZOOM_BURST = 1
         const val ENTRANCE_SLIDE_SIDE = 2
         const val ENTRANCE_NONE = 3
-
-        private const val PREFS_NAME = "depthshift_4d_prefs"
-        private const val KEY_CAT_PREFIX = "cat_enabled_"
-        private const val KEY_DISABLED_IDS = "disabled_wallpaper_ids"
-        private const val KEY_CUSTOM_ITEMS = "custom_wallpapers_json"
-        private const val KEY_LAST_SHOWN_ID = "last_shown_wallpaper_id"
-        private const val KEY_PARALLAX_INTENSITY = "parallax_intensity"
-        private const val KEY_ENTRANCE_STYLE = "entrance_style"
-        private const val KEY_AUTO_SWITCH = "auto_switch_on_unlock"
-        private const val KEY_PARTICLES_ENABLED = "ambient_particles_enabled"
     }
 }

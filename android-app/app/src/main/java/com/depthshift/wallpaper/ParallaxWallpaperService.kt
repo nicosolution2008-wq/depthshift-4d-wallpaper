@@ -59,7 +59,7 @@ class ParallaxWallpaperService : WallpaperService() {
                                 if (shouldAdvance) {
                                     loadNextWallpaper(advance = true, triggerEntrance = true)
                                 } else {
-                                    renderer?.triggerEntranceAnimation()
+                                    renderer?.playBoomFromStart()
                                 }
                             } else {
                                 pendingUnlockSwitch = shouldAdvance
@@ -133,11 +133,11 @@ class ParallaxWallpaperService : WallpaperService() {
                         pendingUnlockSwitch = false
                         loadNextWallpaper(advance = true, triggerEntrance = true)
                     } else {
-                        renderer?.resumeVideo()
-                        renderer?.triggerEntranceAnimation()
+                        // Explosive "Boom" unlock intro: seekTo(0) + play() from frame 0!
+                        renderer?.playBoomFromStart()
                     }
                 } else {
-                    // Near-zero battery drain when hidden or screen off
+                    // Pause ExoPlayer + sensors + GL immediately to save battery
                     unregisterSensors()
                     renderer?.pauseVideo()
                     glSurfaceView?.onPause()

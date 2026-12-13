@@ -5,57 +5,30 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
-import org.json.JSONObject
 
 object WallpaperRepository {
 
-    private const val ASSETS_ROOT = "wallpapers"
-    private const val MANIFEST_PATH = "$ASSETS_ROOT/manifest.json"
-
     fun loadAllWallpapers(context: Context, prefs: WallpaperPrefs): List<WallpaperItem> {
         val items = mutableListOf<WallpaperItem>()
-        items.addAll(loadBundledWallpapers(context))
+        items.addAll(DynamicFeedLoader.loadLocalJsonFeed(context))
+        items.addAll(DynamicFeedLoader.getCachedRemoteItems())
         items.addAll(prefs.getCustomWallpapers())
-        return items
-    }
-
-    fun loadBundledWallpapers(context: Context): List<WallpaperItem> {
-        val items = mutableListOf<WallpaperItem>()
-        try {
-            val jsonText = context.assets.open(MANIFEST_PATH).bufferedReader().use { it.readText() }
-            val root = JSONObject(jsonText)
-            val arr = root.optJSONArray("wallpapers") ?: return items
-            for (i in 0 until arr.length()) {
-                val obj = arr.optJSONObject(i) ?: continue
-                val id = obj.optString("id")
-                val title = obj.optString("title", id)
-                val category = obj.optString("category", WallpaperItem.CAT_ANIME)
-                val baseRel = obj.optString("base")
-                val depthRel = obj.optString("depth").takeIf { it.isNotBlank() }
-                val fgRel = obj.optString("foreground").takeIf { it.isNotBlank() }
-
-                if (id.isNotBlank() && baseRel.isNotBlank()) {
-                    items.add(
-                        WallpaperItem(
-                            id = id,
-                            title = title,
-                            category = category,
-                            mediaType = MediaType.BUNDLED_IMAGE,
-                            basePath = "$ASSETS_ROOT/$baseRel",
-                            depthPath = depthRel?.let { "$ASSETS_ROOT/$it" },
-                            foregroundPath = fgRel?.let { "$ASSETS_ROOT/$it" }
-                        )
-                    )
-                }
-            }
-        } catch (_: Exception) {
-            // Manifest may be absent in a fresh local checkout before CI runs prepare_assets.py
-        }
-        return items
+        return items.distinctBy { it.id }
     }
 
     fun decodeThumbnail(context: Context, item: WallpaperItem): Bitmap? {
         return try {
+            val thumb = item.thumbnailUrl
+            if (!thumb.isNullOrBlank() && thumb.startsWith("asset:///")) {
+                val rel = thumb.removePrefix("asset:///")
+                val opts = BitmapFactory.Options().apply {
+                    inPreferredConfig = Bitmap.Config.RGB_565
+                }
+                return context.assets.open(rel).use { stream ->
+                    BitmapFactory.decodeStream(stream, null, opts)
+                }
+            }
+
             when (item.mediaType) {
                 MediaType.BUNDLED_IMAGE -> {
                     val opts = BitmapFactory.Options().apply {
@@ -78,25 +51,14 @@ object WallpaperRepository {
                     }
                 }
 
-                MediaType.CUSTOM_VIDEO -> {
+                MediaType.ASSET_VIDEO -> {
+                    val assetRel = item.basePath.removePrefix("asset:///")
                     val retriever = MediaMetadataRetriever()
                     try {
-                        retriever.setDataSource(context, Uri.parse(item.basePath))
-                        val frame = retriever.getFrameAtTime(
-                            500_000L,
-                            MediaMetadataRetriever.OPTION_CLOSEST_SYNC
-                        ) ?: retriever.frameAtTime
-                        if (frame != null && frame.width > 360) {
-                            val ratio = 360f / frame.width.toFloat()
-                            val targetH = (frame.height * ratio).toInt().coerceAtLeast(1)
-                            val scaled = Bitmap.createScaledBitmap(frame, 360, targetH, true)
-                            if (scaled !== frame) {
-                                frame.recycle()
-                            }
-                            scaled
-                        } else {
-                            frame
+                        context.assets.openFd(assetRel).use { afd ->
+                            retriever.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
                         }
+                        extractScaledFrame(retriever)
                     } finally {
                         try {
                             retriever.release()
@@ -104,9 +66,40 @@ object WallpaperRepository {
                         }
                     }
                 }
+
+                MediaType.CUSTOM_VIDEO -> {
+                    val retriever = MediaMetadataRetriever()
+                    try {
+                        retriever.setDataSource(context, Uri.parse(item.basePath))
+                        extractScaledFrame(retriever)
+                    } finally {
+                        try {
+                            retriever.release()
+                        } catch (_: Exception) {
+                        }
+                    }
+                }
+
+                MediaType.REMOTE_VIDEO -> null
             }
         } catch (_: Throwable) {
             null
+        }
+    }
+
+    private fun extractScaledFrame(retriever: MediaMetadataRetriever): Bitmap? {
+        val frame = retriever.getFrameAtTime(
+            400_000L,
+            MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+        ) ?: retriever.frameAtTime
+        return if (frame != null && frame.width > 360) {
+            val ratio = 360f / frame.width.toFloat()
+            val targetH = (frame.height * ratio).toInt().coerceAtLeast(1)
+            val scaled = Bitmap.createScaledBitmap(frame, 360, targetH, true)
+            if (scaled !== frame) frame.recycle()
+            scaled
+        } else {
+            frame
         }
     }
 

@@ -1,0 +1,7 @@
+# Copy this file to local.properties (same folder) and paste your free API keys.
+# local.properties is gitignored so your keys stay private on your machine.
+# Leave blank to run 100% offline with bundled 4D visuals and starter MP4 loops.
+
+PEXELS_API_KEY=
+TENOR_API_KEY=
+REMOTE_FEED_URL=

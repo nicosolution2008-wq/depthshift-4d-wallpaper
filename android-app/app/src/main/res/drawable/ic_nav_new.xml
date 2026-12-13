@@ -4,7 +4,12 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
+    <!-- Boom Spark / 4D Flame Icon -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M12,2l2.4,7.4H22l-6.2,4.5 2.4,7.4L12,16.8l-6.2,4.5 2.4,-7.4L2,9.4h7.6z" />
+        android:fillColor="#00000000"
+        android:pathData="M13,2L4.5,13.5H11.5L10.5,22L19.5,10.5H12.5L13,2Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.8" />
 </vector>

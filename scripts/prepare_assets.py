@@ -169,10 +169,10 @@ def extract_foreground_cutout(
 
 
 def clean_assets_output() -> None:
-    """Clear previously generated wallpaper assets while keeping .gitkeep."""
+    """Clear previously generated wallpaper assets while keeping .gitkeep and starter samples."""
     ASSETS_ROOT.mkdir(parents=True, exist_ok=True)
     for child in ASSETS_ROOT.iterdir():
-        if child.name == ".gitkeep":
+        if child.name in {".gitkeep", "samples"}:
             continue
         if child.is_dir():
             shutil.rmtree(child)

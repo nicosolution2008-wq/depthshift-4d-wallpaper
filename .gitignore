@@ -20,6 +20,10 @@ android-app/captures/
 android-app/.cxx/
 android-app/app/src/main/assets/wallpapers/*
 !android-app/app/src/main/assets/wallpapers/.gitkeep
+!android-app/app/src/main/assets/wallpapers/pack/
+!android-app/app/src/main/assets/wallpapers/pack/*.mp4
+!android-app/app/src/main/assets/wallpapers/thumbs/
+!android-app/app/src/main/assets/wallpapers/thumbs/*.jpg
 
 # OS
 .DS_Store

@@ -1,0 +1,275 @@
+{
+  "version": 3,
+  "wallpapers": [
+    {
+      "id": "anime_01",
+      "title": "Silver Blade",
+      "category": "Anime",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/anime_01.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/anime_01.jpg",
+      "isBoomIntro": true,
+      "featured": true
+    },
+    {
+      "id": "anime_02",
+      "title": "Blue Flame Gojo",
+      "category": "Anime",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/anime_02.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/anime_02.jpg",
+      "isBoomIntro": true,
+      "featured": false
+    },
+    {
+      "id": "anime_03",
+      "title": "Crimson Tear",
+      "category": "Anime",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/anime_03.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/anime_03.jpg",
+      "isBoomIntro": true,
+      "featured": false
+    },
+    {
+      "id": "anime_04",
+      "title": "Sunset Train",
+      "category": "Anime",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/anime_04.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/anime_04.jpg",
+      "isBoomIntro": true,
+      "featured": false
+    },
+    {
+      "id": "anime_05",
+      "title": "Golden Fist",
+      "category": "Anime",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/anime_05.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/anime_05.jpg",
+      "isBoomIntro": true,
+      "featured": false
+    },
+    {
+      "id": "anime_06",
+      "title": "Crimson Eye",
+      "category": "Anime",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/anime_06.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/anime_06.jpg",
+      "isBoomIntro": true,
+      "featured": false
+    },
+    {
+      "id": "anime_07",
+      "title": "Mist Samurai",
+      "category": "Anime",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/anime_07.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/anime_07.jpg",
+      "isBoomIntro": true,
+      "featured": false
+    },
+    {
+      "id": "anime_08",
+      "title": "Cyber Strike",
+      "category": "Anime",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/anime_08.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/anime_08.jpg",
+      "isBoomIntro": true,
+      "featured": false
+    },
+    {
+      "id": "anime_09",
+      "title": "Nightfall Leap",
+      "category": "Anime",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/anime_09.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/anime_09.jpg",
+      "isBoomIntro": true,
+      "featured": false
+    },
+    {
+      "id": "anime_10",
+      "title": "Spirit Forest",
+      "category": "Anime",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/anime_10.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/anime_10.jpg",
+      "isBoomIntro": true,
+      "featured": false
+    },
+    {
+      "id": "anime_11",
+      "title": "Midnight Dream",
+      "category": "Anime",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/anime_11.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/anime_11.jpg",
+      "isBoomIntro": true,
+      "featured": false
+    },
+    {
+      "id": "cars_01",
+      "title": "Liberty Walk GT-R",
+      "category": "Cars",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/cars_01.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/cars_01.jpg",
+      "isBoomIntro": true,
+      "featured": true
+    },
+    {
+      "id": "cars_02",
+      "title": "Violet Turbine",
+      "category": "Cars",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/cars_02.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/cars_02.jpg",
+      "isBoomIntro": true,
+      "featured": false
+    },
+    {
+      "id": "cars_03",
+      "title": "Midnight Drift",
+      "category": "Cars",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/cars_03.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/cars_03.jpg",
+      "isBoomIntro": true,
+      "featured": false
+    },
+    {
+      "id": "cars_04",
+      "title": "Cyber Velocity",
+      "category": "Cars",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/cars_04.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/cars_04.jpg",
+      "isBoomIntro": true,
+      "featured": false
+    },
+    {
+      "id": "nature_01",
+      "title": "Emerald Valley",
+      "category": "Nature",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/nature_01.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/nature_01.jpg",
+      "isBoomIntro": true,
+      "featured": true
+    },
+    {
+      "id": "nature_02",
+      "title": "Moss Water Sprite",
+      "category": "Nature",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/nature_02.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/nature_02.jpg",
+      "isBoomIntro": true,
+      "featured": false
+    },
+    {
+      "id": "classic_01",
+      "title": "Cyber Hexagon",
+      "category": "Classic",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/classic_01.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/classic_01.jpg",
+      "isBoomIntro": true,
+      "featured": true
+    },
+    {
+      "id": "classic_02",
+      "title": "Cosmic Aura",
+      "category": "Classic",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/classic_02.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/classic_02.jpg",
+      "isBoomIntro": true,
+      "featured": false
+    },
+    {
+      "id": "classic_03",
+      "title": "Obsidian Bills",
+      "category": "Classic",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/classic_03.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/classic_03.jpg",
+      "isBoomIntro": true,
+      "featured": false
+    },
+    {
+      "id": "classic_04",
+      "title": "Neon Chart",
+      "category": "Classic",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/classic_04.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/classic_04.jpg",
+      "isBoomIntro": true,
+      "featured": false
+    },
+    {
+      "id": "classic_05",
+      "title": "Ember Dollar",
+      "category": "Classic",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/classic_05.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/classic_05.jpg",
+      "isBoomIntro": true,
+      "featured": false
+    },
+    {
+      "id": "classic_06",
+      "title": "Midnight Desk",
+      "category": "Classic",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/classic_06.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/classic_06.jpg",
+      "isBoomIntro": true,
+      "featured": false
+    },
+    {
+      "id": "classic_07",
+      "title": "Apex Cockpit",
+      "category": "Classic",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/classic_07.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/classic_07.jpg",
+      "isBoomIntro": true,
+      "featured": false
+    },
+    {
+      "id": "classic_08",
+      "title": "Private Jet",
+      "category": "Classic",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/classic_08.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/classic_08.jpg",
+      "isBoomIntro": true,
+      "featured": false
+    },
+    {
+      "id": "classic_09",
+      "title": "Minimal Wealth",
+      "category": "Classic",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/classic_09.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/classic_09.jpg",
+      "isBoomIntro": true,
+      "featured": false
+    },
+    {
+      "id": "classic_10",
+      "title": "Shadow Mind",
+      "category": "Classic",
+      "type": "video",
+      "videoUrl": "asset:///wallpapers/pack/classic_10.mp4",
+      "thumbnailUrl": "asset:///wallpapers/thumbs/classic_10.jpg",
+      "isBoomIntro": true,
+      "featured": false
+    }
+  ]
+}

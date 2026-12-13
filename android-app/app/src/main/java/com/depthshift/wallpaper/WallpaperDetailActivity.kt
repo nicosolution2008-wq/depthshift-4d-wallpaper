@@ -15,7 +15,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.materialswitch.MaterialSwitch
 import kotlin.math.atan2
 import kotlin.math.sqrt
 
@@ -41,8 +40,6 @@ class WallpaperDetailActivity : AppCompatActivity(), SensorEventListener {
     private var lastTouchX = 0f
     private var lastTouchY = 0f
 
-    private var currentItem: WallpaperItem? = null
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_wallpaper_detail)
@@ -51,7 +48,6 @@ class WallpaperDetailActivity : AppCompatActivity(), SensorEventListener {
         val wallpaperId = intent.getStringExtra(EXTRA_WALLPAPER_ID)
         val all = WallpaperRepository.loadAllWallpapers(this, prefs)
         val item = all.firstOrNull { it.id == wallpaperId } ?: all.firstOrNull()
-        currentItem = item
 
         if (item == null) {
             finish()
@@ -61,13 +57,12 @@ class WallpaperDetailActivity : AppCompatActivity(), SensorEventListener {
         val tvDetailTitle: TextView = findViewById(R.id.tvDetailTitle)
         val tvDetailBadge: TextView = findViewById(R.id.tvDetailBadge)
         val btnBack: MaterialButton = findViewById(R.id.btnBack)
-        val btnReplayAnim: MaterialButton = findViewById(R.id.btnReplayAnim)
+        val btnTestBoomDetail: MaterialButton = findViewById(R.id.btnTestBoomDetail)
         val btnApplyNow: MaterialButton = findViewById(R.id.btnApplyNow)
-        val switchIncludeRotation: MaterialSwitch = findViewById(R.id.switchIncludeRotation)
 
         tvDetailTitle.text = item.title
         tvDetailBadge.text = when {
-            item.mediaType == MediaType.CUSTOM_VIDEO -> "${item.category} • LIVE MP4"
+            item.isVideo -> "${item.category} • BOOM 4D MP4"
             item.foregroundPath != null -> "${item.category} • 4D CUTOUT + DEPTH"
             item.depthPath != null -> "${item.category} • 3D AI DEPTH"
             else -> "${item.category} • HD"
@@ -104,20 +99,8 @@ class WallpaperDetailActivity : AppCompatActivity(), SensorEventListener {
         activeSensorType = activeSensor?.type ?: Sensor.TYPE_ROTATION_VECTOR
 
         btnBack.setOnClickListener { finish() }
-
-        btnReplayAnim.setOnClickListener {
-            renderer.triggerEntranceAnimation()
-        }
-
-        switchIncludeRotation.isChecked = prefs.isWallpaperEnabled(item.id)
-        switchIncludeRotation.setOnCheckedChangeListener { _, isChecked ->
-            prefs.setWallpaperEnabled(item.id, isChecked)
-            sendConfigChangedBroadcast()
-        }
-
-        btnApplyNow.setOnClickListener {
-            applyWallpaperNow(item)
-        }
+        btnTestBoomDetail.setOnClickListener { renderer.playBoomFromStart() }
+        btnApplyNow.setOnClickListener { applyWallpaperNow(item) }
     }
 
     override fun onResume() {
@@ -125,7 +108,7 @@ class WallpaperDetailActivity : AppCompatActivity(), SensorEventListener {
         hasBaseline = false
         try {
             glPreviewSurface.onResume()
-            renderer.resumeVideo()
+            renderer.playBoomFromStart()
             val sm = sensorManager
             val sensor = activeSensor
             if (sm != null && sensor != null) {
@@ -227,7 +210,6 @@ class WallpaperDetailActivity : AppCompatActivity(), SensorEventListener {
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
-        // No-op
     }
 
     private fun applyWallpaperNow(item: WallpaperItem) {
@@ -258,16 +240,6 @@ class WallpaperDetailActivity : AppCompatActivity(), SensorEventListener {
                 getString(R.string.toast_applied_now, item.title),
                 Toast.LENGTH_SHORT
             ).show()
-        }
-    }
-
-    private fun sendConfigChangedBroadcast() {
-        try {
-            val intent = Intent(ParallaxWallpaperService.ACTION_CONFIG_CHANGED).apply {
-                setPackage(packageName)
-            }
-            sendBroadcast(intent)
-        } catch (_: Exception) {
         }
     }
 

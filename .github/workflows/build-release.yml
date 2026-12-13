@@ -17,39 +17,16 @@ permissions:
 jobs:
   build-and-release:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-          cache: "pip"
-          cache-dependency-path: scripts/requirements.txt
-
-      - name: Cache AI model weights (HuggingFace & U2Net)
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cache/huggingface
-            ~/.u2net
-          key: ai-models-depthanything-v2-isnet-v1
-          restore-keys: |
-            ai-models-depthanything-v2-
-
-      - name: Install Python pipeline dependencies (CPU-only PyTorch)
+      - name: Verify custom MP4 wallpapers and feed
         run: |
-          python -m pip install --upgrade pip
-          pip install -r scripts/requirements.txt
-
-      - name: Fetch real wallpapers and generate AMOLED Business art
-        run: python scripts/fetch_media.py
-
-      - name: Generate 3D depth maps and 4D foreground cutouts
-        run: python scripts/prepare_assets.py
+          test -f android-app/app/src/main/assets/wallpapers.json
+          ls -lh android-app/app/src/main/assets/wallpapers/pack/*.mp4 | wc -l
 
       - name: Set up Java 17 (Temurin)
         uses: actions/setup-java@v4
@@ -116,7 +93,6 @@ jobs:
           body: |
             Automated offline cloud build of **DepthShift 4D** (`com.depthshift.wallpaper`).
 
-            - 100% offline Android 3D/4D Parallax & Character Live Wallpaper (zero `INTERNET` permission)
-            - AI depth maps generated with `Depth-Anything-V2-Base-hf`
-            - Foreground cutouts generated with `isnet-anime` and `isnet-general-use`
-            - Supports unlock entrance animations, auto-switch on unlock, category & individual toggles, and custom gallery photos/MP4 videos
+            - 100% offline Android 4D Live Wallpaper (`INTERNET` permission removed)
+            - 27 custom looping 9:16 H.264 MP4 wallpapers across Anime, Cars, Classic & Nature
+            - Media3 ExoPlayer + OpenGL ES 2.0 gyroscope parallax & Boom unlock intro
