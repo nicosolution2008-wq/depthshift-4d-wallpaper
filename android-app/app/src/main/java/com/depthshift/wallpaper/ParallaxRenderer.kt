@@ -51,6 +51,7 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private var bgProgram = 0
     private var fgProgram = 0
     private var videoProgram = 0
+    private var particleProgram = 0
 
     private var baseTexId = 0
     private var depthTexId = 0
@@ -85,6 +86,21 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private var entranceStartMs = 0L
 
     @Volatile
+    private var engineStartMs = SystemClock.uptimeMillis()
+
+    @Volatile
+    private var parallaxIntensity = 1.0f
+
+    @Volatile
+    private var entranceStyle = WallpaperPrefs.ENTRANCE_SLIDE_UP
+
+    @Volatile
+    private var particlesEnabled = true
+
+    @Volatile
+    private var currentWallpaper: WallpaperItem? = null
+
+    @Volatile
     private var pendingWallpaper: WallpaperItem? = null
 
     @Volatile
@@ -109,11 +125,18 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
         targetTiltY = y.coerceIn(-1f, 1f)
     }
 
+    fun updateEffectSettings(intensity: Float, style: Int, particles: Boolean) {
+        parallaxIntensity = intensity.coerceIn(0f, 2.0f)
+        entranceStyle = style
+        particlesEnabled = particles
+    }
+
     fun triggerEntranceAnimation() {
         entranceStartMs = SystemClock.uptimeMillis()
     }
 
     fun queueWallpaper(item: WallpaperItem?, triggerEntrance: Boolean) {
+        currentWallpaper = item
         pendingWallpaper = item
         pendingTriggerEntrance = triggerEntrance
     }
@@ -170,11 +193,26 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
             GLES20.glClearColor(0.0196f, 0.0196f, 0.0196f, 1.0f)
             GLES20.glDisable(GLES20.GL_DEPTH_TEST)
 
+            // Reset stale GL texture IDs cleanly on EGL context recreation
+            baseTexId = 0
+            depthTexId = 0
+            fgTexId = 0
+            videoTexId = 0
+            hasBaseTex = false
+            hasDepthTex = false
+            hasFgTex = false
+            isVideoMode = false
+
             bgProgram = createProgram(COMMON_VERTEX_SHADER, BG_DEPTH_FRAGMENT_SHADER)
             fgProgram = createProgram(COMMON_VERTEX_SHADER, FG_PARALLAX_FRAGMENT_SHADER)
             videoProgram = createProgram(COMMON_VERTEX_SHADER, VIDEO_FRAGMENT_SHADER)
+            particleProgram = createProgram(COMMON_VERTEX_SHADER, PARTICLE_FRAGMENT_SHADER)
 
             isSurfaceReady = true
+            engineStartMs = SystemClock.uptimeMillis()
+            if (pendingWallpaper == null && currentWallpaper != null) {
+                pendingWallpaper = currentWallpaper
+            }
             triggerEntranceAnimation()
         } catch (_: Throwable) {
             isSurfaceReady = false
@@ -223,6 +261,10 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     drawForegroundCutout(eased)
                 }
             }
+
+            if (particlesEnabled && particleProgram != 0) {
+                drawAmbientParticles()
+            }
         } catch (_: Throwable) {
             // Zero-crash guarantee: leave clean #050505 AMOLED screen
         }
@@ -242,12 +284,16 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
         GLES20.glVertexAttribPointer(texLoc, 2, GLES20.GL_FLOAT, false, 0, bitmapTexCoords)
 
         val uvScale = computeCenterCropUvScale(baseWidth, baseHeight)
-        val bgZoom = 1.08f + (1f - eased) * 0.03f
-        val bgAlpha = 0.85f + 0.15f * eased
+        val effEased = if (entranceStyle == WallpaperPrefs.ENTRANCE_NONE) 1f else eased
+        val bgZoom = 1.08f + (0.04f * parallaxIntensity) + (1f - effEased) * 0.03f
+        val bgAlpha = 0.85f + 0.15f * effEased
 
         GLES20.glUniform2f(GLES20.glGetUniformLocation(bgProgram, "uTilt"), smoothTiltX, smoothTiltY)
         GLES20.glUniform2f(GLES20.glGetUniformLocation(bgProgram, "uUvScale"), uvScale[0], uvScale[1])
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(bgProgram, "uParallaxStrength"), BG_PARALLAX_STRENGTH)
+        GLES20.glUniform1f(
+            GLES20.glGetUniformLocation(bgProgram, "uParallaxStrength"),
+            BG_PARALLAX_STRENGTH * parallaxIntensity
+        )
         GLES20.glUniform1f(GLES20.glGetUniformLocation(bgProgram, "uZoom"), bgZoom)
         GLES20.glUniform1f(GLES20.glGetUniformLocation(bgProgram, "uHasDepth"), if (hasDepthTex) 1.0f else 0.0f)
         GLES20.glUniform1f(GLES20.glGetUniformLocation(bgProgram, "uAlpha"), bgAlpha)
@@ -282,17 +328,41 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
         val uvScale = computeCenterCropUvScale(fgWidth, fgHeight)
 
-        // 600ms cubic ease-out entrance: slide-in from bottom + subtle zoom-in + fade-in
-        val slideY = -(1f - eased) * 0.16f
-        val animScale = 0.90f + 0.10f * eased
-        val fgZoom = 1.06f * animScale
+        // 600ms cubic ease-out entrance styles
+        var slideX = 0f
+        var slideY = 0f
+        var animScale = 1f
+        var animAlpha = 1f
+        when (entranceStyle) {
+            WallpaperPrefs.ENTRANCE_SLIDE_UP -> {
+                slideY = -(1f - eased) * 0.16f
+                animScale = 0.90f + 0.10f * eased
+                animAlpha = eased
+            }
+            WallpaperPrefs.ENTRANCE_ZOOM_BURST -> {
+                animScale = 0.78f + 0.22f * eased
+                animAlpha = eased
+            }
+            WallpaperPrefs.ENTRANCE_SLIDE_SIDE -> {
+                slideX = -(1f - eased) * 0.22f
+                animScale = 0.92f + 0.08f * eased
+                animAlpha = eased
+            }
+            else -> {
+                // ENTRANCE_NONE
+            }
+        }
+        val fgZoom = (1.06f + 0.03f * parallaxIntensity) * animScale
 
         GLES20.glUniform2f(GLES20.glGetUniformLocation(fgProgram, "uTilt"), smoothTiltX, smoothTiltY)
         GLES20.glUniform2f(GLES20.glGetUniformLocation(fgProgram, "uUvScale"), uvScale[0], uvScale[1])
-        GLES20.glUniform2f(GLES20.glGetUniformLocation(fgProgram, "uSlideOffset"), 0f, slideY)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(fgProgram, "uParallaxStrength"), FG_PARALLAX_STRENGTH)
+        GLES20.glUniform2f(GLES20.glGetUniformLocation(fgProgram, "uSlideOffset"), slideX, slideY)
+        GLES20.glUniform1f(
+            GLES20.glGetUniformLocation(fgProgram, "uParallaxStrength"),
+            FG_PARALLAX_STRENGTH * parallaxIntensity
+        )
         GLES20.glUniform1f(GLES20.glGetUniformLocation(fgProgram, "uZoom"), fgZoom)
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(fgProgram, "uAlpha"), eased)
+        GLES20.glUniform1f(GLES20.glGetUniformLocation(fgProgram, "uAlpha"), animAlpha)
 
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, fgTexId)
@@ -342,6 +412,41 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
         GLES20.glDisableVertexAttribArray(posLoc)
         GLES20.glDisableVertexAttribArray(texLoc)
+    }
+
+    private fun drawAmbientParticles() {
+        try {
+            GLES20.glEnable(GLES20.GL_BLEND)
+            GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE)
+            GLES20.glUseProgram(particleProgram)
+
+            val posLoc = GLES20.glGetAttribLocation(particleProgram, "aPosition")
+            val texLoc = GLES20.glGetAttribLocation(particleProgram, "aTexCoord")
+
+            GLES20.glEnableVertexAttribArray(posLoc)
+            GLES20.glVertexAttribPointer(posLoc, 2, GLES20.GL_FLOAT, false, 0, quadVertices)
+
+            GLES20.glEnableVertexAttribArray(texLoc)
+            GLES20.glVertexAttribPointer(texLoc, 2, GLES20.GL_FLOAT, false, 0, bitmapTexCoords)
+
+            val timeSec = ((SystemClock.uptimeMillis() - engineStartMs) % 600_000L) / 1000f
+            val aspect = surfaceWidth.toFloat() / surfaceHeight.toFloat().coerceAtLeast(1f)
+
+            GLES20.glUniform1f(GLES20.glGetUniformLocation(particleProgram, "uTime"), timeSec)
+            GLES20.glUniform1f(GLES20.glGetUniformLocation(particleProgram, "uAspect"), aspect)
+            GLES20.glUniform2f(
+                GLES20.glGetUniformLocation(particleProgram, "uTilt"),
+                smoothTiltX * parallaxIntensity,
+                smoothTiltY * parallaxIntensity
+            )
+
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+
+            GLES20.glDisableVertexAttribArray(posLoc)
+            GLES20.glDisableVertexAttribArray(texLoc)
+            GLES20.glDisable(GLES20.GL_BLEND)
+        } catch (_: Throwable) {
+        }
     }
 
     private fun loadWallpaperOnGlThread(item: WallpaperItem, triggerEntrance: Boolean) {
@@ -664,6 +769,47 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 vec2 transformed = (uTexMatrix * vec4(parallaxUv, 0.0, 1.0)).xy;
                 vec4 color = texture2D(uVideoTex, transformed);
                 gl_FragColor = vec4(color.rgb * uAlpha, 1.0);
+            }
+        """
+
+        private const val PARTICLE_FRAGMENT_SHADER = """
+            precision mediump float;
+            varying vec2 vTexCoord;
+            uniform float uTime;
+            uniform float uAspect;
+            uniform vec2 uTilt;
+
+            float hash21(vec2 p) {
+                p = fract(p * vec2(234.34, 435.345));
+                p += dot(p, p + 34.23);
+                return fract(p.x * p.y);
+            }
+
+            float particleLayer(vec2 uv, float scale, float speed, float parallax) {
+                vec2 p = uv * scale;
+                p.y += uTime * speed;
+                p += uTilt * parallax;
+                vec2 id = floor(p);
+                vec2 gv = fract(p) - 0.5;
+                float rnd = hash21(id);
+                if (rnd < 0.72) return 0.0;
+                vec2 offset = vec2(hash21(id + 11.7) - 0.5, hash21(id + 29.3) - 0.5) * 0.62;
+                float d = length(gv - offset);
+                float twinkle = 0.55 + 0.45 * sin(uTime * (1.8 + rnd * 2.5) + rnd * 6.2831);
+                float glow = smoothstep(0.16, 0.01, d) * twinkle;
+                return glow;
+            }
+
+            void main() {
+                vec2 uv = vTexCoord;
+                uv.x *= uAspect;
+                float farDust = particleLayer(uv, 7.0, 0.06, 0.25);
+                float nearDust = particleLayer(uv + vec2(3.1, 1.7), 4.5, 0.11, 0.55);
+                vec3 cyan = vec3(0.0, 0.90, 1.0);
+                vec3 gold = vec3(0.85, 0.70, 0.24);
+                vec3 col = cyan * farDust * 0.55 + gold * nearDust * 0.65;
+                float alpha = clamp(farDust * 0.35 + nearDust * 0.45, 0.0, 0.65);
+                gl_FragColor = vec4(col, alpha);
             }
         """
     }

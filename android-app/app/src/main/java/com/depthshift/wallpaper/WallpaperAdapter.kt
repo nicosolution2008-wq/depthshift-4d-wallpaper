@@ -19,7 +19,8 @@ class WallpaperAdapter(
     private val context: Context,
     private val prefs: WallpaperPrefs,
     private val onToggleChanged: (WallpaperItem, Boolean) -> Unit,
-    private val onRemoveCustom: (WallpaperItem) -> Unit
+    private val onRemoveCustom: (WallpaperItem) -> Unit,
+    private val onPreviewNow: (WallpaperItem) -> Unit
 ) : RecyclerView.Adapter<WallpaperAdapter.WallpaperViewHolder>() {
 
     private val items = mutableListOf<WallpaperItem>()
@@ -88,6 +89,11 @@ class WallpaperAdapter(
 
             itemView.setOnClickListener {
                 cbEnabled.isChecked = !cbEnabled.isChecked
+            }
+
+            itemView.setOnLongClickListener {
+                onPreviewNow(item)
+                true
             }
 
             ivThumbnail.tag = item.id

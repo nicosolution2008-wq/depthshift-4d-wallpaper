@@ -8,6 +8,18 @@
     <string name="btn_test_next">Test Next Wallpaper</string>
     <string name="btn_add_custom">Add My Own Photos/Videos</string>
 
+    <string name="section_effects">4D Motion &amp; Effects</string>
+    <string name="label_parallax_intensity">3D/4D Depth Intensity</string>
+    <string name="label_unlock_style">Unlock Animation Style</string>
+    <string name="style_slide_up">Slide Up</string>
+    <string name="style_zoom_burst">Zoom Burst</string>
+    <string name="style_slide_side">Slide Side</string>
+    <string name="style_none">Off</string>
+    <string name="switch_auto_unlock">Auto-Switch on Every Unlock</string>
+    <string name="switch_particles">4D Ambient Stardust Particles</string>
+    <string name="hint_long_press_preview">Tip: Long-press any wallpaper to apply it immediately</string>
+    <string name="toast_applied_now">Applied %1$s with 4D unlock animation</string>
+
     <string name="section_categories">Active Categories</string>
     <string name="section_wallpapers">Select Individual Wallpapers</string>
 

@@ -49,6 +49,38 @@ class WallpaperPrefs(context: Context) {
         prefs.edit().putString(KEY_LAST_SHOWN_ID, id).apply()
     }
 
+    fun getParallaxIntensity(): Float {
+        return prefs.getFloat(KEY_PARALLAX_INTENSITY, 1.0f).coerceIn(0f, 2.0f)
+    }
+
+    fun setParallaxIntensity(intensity: Float) {
+        prefs.edit().putFloat(KEY_PARALLAX_INTENSITY, intensity.coerceIn(0f, 2.0f)).apply()
+    }
+
+    fun getEntranceStyle(): Int {
+        return prefs.getInt(KEY_ENTRANCE_STYLE, ENTRANCE_SLIDE_UP)
+    }
+
+    fun setEntranceStyle(style: Int) {
+        prefs.edit().putInt(KEY_ENTRANCE_STYLE, style).apply()
+    }
+
+    fun isAutoSwitchEnabled(): Boolean {
+        return prefs.getBoolean(KEY_AUTO_SWITCH, true)
+    }
+
+    fun setAutoSwitchEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_SWITCH, enabled).apply()
+    }
+
+    fun isParticlesEnabled(): Boolean {
+        return prefs.getBoolean(KEY_PARTICLES_ENABLED, true)
+    }
+
+    fun setParticlesEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_PARTICLES_ENABLED, enabled).apply()
+    }
+
     fun getCustomWallpapers(): List<WallpaperItem> {
         val result = mutableListOf<WallpaperItem>()
         try {
@@ -158,10 +190,19 @@ class WallpaperPrefs(context: Context) {
     }
 
     companion object {
+        const val ENTRANCE_SLIDE_UP = 0
+        const val ENTRANCE_ZOOM_BURST = 1
+        const val ENTRANCE_SLIDE_SIDE = 2
+        const val ENTRANCE_NONE = 3
+
         private const val PREFS_NAME = "depthshift_4d_prefs"
         private const val KEY_CAT_PREFIX = "cat_enabled_"
         private const val KEY_DISABLED_IDS = "disabled_wallpaper_ids"
         private const val KEY_CUSTOM_ITEMS = "custom_wallpapers_json"
         private const val KEY_LAST_SHOWN_ID = "last_shown_wallpaper_id"
+        private const val KEY_PARALLAX_INTENSITY = "parallax_intensity"
+        private const val KEY_ENTRANCE_STYLE = "entrance_style"
+        private const val KEY_AUTO_SWITCH = "auto_switch_on_unlock"
+        private const val KEY_PARTICLES_ENABLED = "ambient_particles_enabled"
     }
 }

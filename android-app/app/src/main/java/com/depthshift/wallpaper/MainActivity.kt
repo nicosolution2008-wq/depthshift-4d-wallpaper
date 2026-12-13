@@ -14,7 +14,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.chip.ChipGroup
 import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.slider.Slider
+import kotlin.math.roundToInt
 
 class MainActivity : AppCompatActivity() {
 
@@ -26,6 +29,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var switchNature: MaterialSwitch
     private lateinit var switchBusiness: MaterialSwitch
     private lateinit var switchCustom: MaterialSwitch
+
+    private lateinit var sliderParallaxIntensity: Slider
+    private lateinit var tvIntensityValue: TextView
+    private lateinit var chipGroupUnlockStyle: ChipGroup
+    private lateinit var switchAutoUnlock: MaterialSwitch
+    private lateinit var switchParticles: MaterialSwitch
 
     private lateinit var tvSelectionCount: TextView
     private lateinit var tvEmptyState: TextView
@@ -52,6 +61,12 @@ class MainActivity : AppCompatActivity() {
         switchBusiness = findViewById(R.id.switchBusiness)
         switchCustom = findViewById(R.id.switchCustom)
 
+        sliderParallaxIntensity = findViewById(R.id.sliderParallaxIntensity)
+        tvIntensityValue = findViewById(R.id.tvIntensityValue)
+        chipGroupUnlockStyle = findViewById(R.id.chipGroupUnlockStyle)
+        switchAutoUnlock = findViewById(R.id.switchAutoUnlock)
+        switchParticles = findViewById(R.id.switchParticles)
+
         tvSelectionCount = findViewById(R.id.tvSelectionCount)
         tvEmptyState = findViewById(R.id.tvEmptyState)
         rvWallpapers = findViewById(R.id.rvWallpapers)
@@ -68,12 +83,16 @@ class MainActivity : AppCompatActivity() {
                 prefs.removeCustomWallpaper(item.id)
                 refreshWallpaperGrid()
                 notifyWallpaperConfigChanged()
+            },
+            onPreviewNow = { item ->
+                sendPreviewSpecificWallpaper(item)
             }
         )
 
         rvWallpapers.layoutManager = GridLayoutManager(this, 2)
         rvWallpapers.adapter = adapter
 
+        setupEffectsControls()
         setupCategorySwitches()
 
         btnSetWallpaper.setOnClickListener {
@@ -98,6 +117,69 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         adapter.release()
         super.onDestroy()
+    }
+
+    private fun setupEffectsControls() {
+        val initialPercent = (prefs.getParallaxIntensity() * 100f).roundToInt().coerceIn(0, 200)
+        val snappedPercent = (initialPercent / 10) * 10
+        sliderParallaxIntensity.value = snappedPercent.toFloat()
+        tvIntensityValue.text = "${snappedPercent}%"
+
+        sliderParallaxIntensity.addOnChangeListener { _, value, fromUser ->
+            val pct = value.roundToInt()
+            tvIntensityValue.text = "${pct}%"
+            if (fromUser) {
+                prefs.setParallaxIntensity(pct / 100f)
+                notifyWallpaperConfigChanged()
+            }
+        }
+
+        val checkedChipId = when (prefs.getEntranceStyle()) {
+            WallpaperPrefs.ENTRANCE_ZOOM_BURST -> R.id.chipStyleZoomBurst
+            WallpaperPrefs.ENTRANCE_SLIDE_SIDE -> R.id.chipStyleSlideSide
+            WallpaperPrefs.ENTRANCE_NONE -> R.id.chipStyleNone
+            else -> R.id.chipStyleSlideUp
+        }
+        chipGroupUnlockStyle.check(checkedChipId)
+        chipGroupUnlockStyle.setOnCheckedStateChangeListener { _, checkedIds ->
+            val id = checkedIds.firstOrNull() ?: return@setOnCheckedStateChangeListener
+            val style = when (id) {
+                R.id.chipStyleZoomBurst -> WallpaperPrefs.ENTRANCE_ZOOM_BURST
+                R.id.chipStyleSlideSide -> WallpaperPrefs.ENTRANCE_SLIDE_SIDE
+                R.id.chipStyleNone -> WallpaperPrefs.ENTRANCE_NONE
+                else -> WallpaperPrefs.ENTRANCE_SLIDE_UP
+            }
+            prefs.setEntranceStyle(style)
+            notifyWallpaperConfigChanged()
+        }
+
+        switchAutoUnlock.isChecked = prefs.isAutoSwitchEnabled()
+        switchAutoUnlock.setOnCheckedChangeListener { _, isChecked ->
+            prefs.setAutoSwitchEnabled(isChecked)
+            notifyWallpaperConfigChanged()
+        }
+
+        switchParticles.isChecked = prefs.isParticlesEnabled()
+        switchParticles.setOnCheckedChangeListener { _, isChecked ->
+            prefs.setParticlesEnabled(isChecked)
+            notifyWallpaperConfigChanged()
+        }
+    }
+
+    private fun sendPreviewSpecificWallpaper(item: WallpaperItem) {
+        try {
+            val intent = Intent(ParallaxWallpaperService.ACTION_PREVIEW_WALLPAPER).apply {
+                setPackage(packageName)
+                putExtra(ParallaxWallpaperService.EXTRA_WALLPAPER_ID, item.id)
+            }
+            sendBroadcast(intent)
+            Toast.makeText(
+                this,
+                getString(R.string.toast_applied_now, item.title),
+                Toast.LENGTH_SHORT
+            ).show()
+        } catch (_: Exception) {
+        }
     }
 
     private fun setupCategorySwitches() {

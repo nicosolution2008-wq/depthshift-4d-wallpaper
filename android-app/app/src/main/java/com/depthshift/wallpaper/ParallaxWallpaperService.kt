@@ -45,21 +45,36 @@ class ParallaxWallpaperService : WallpaperService() {
                 try {
                     when (intent?.action) {
                         Intent.ACTION_USER_PRESENT -> {
-                            // Auto-switch to the next selected wallpaper + play 600ms entrance animation
+                            val shouldAdvance = prefs.isAutoSwitchEnabled()
                             if (isEngineVisible) {
                                 pendingUnlockSwitch = false
-                                loadNextWallpaper(advance = true, triggerEntrance = true)
+                                if (shouldAdvance) {
+                                    loadNextWallpaper(advance = true, triggerEntrance = true)
+                                } else {
+                                    renderer?.triggerEntranceAnimation()
+                                }
                             } else {
-                                pendingUnlockSwitch = true
+                                pendingUnlockSwitch = shouldAdvance
                             }
                         }
 
                         ACTION_TEST_NEXT_WALLPAPER -> {
                             pendingUnlockSwitch = false
+                            syncEffectSettings()
                             loadNextWallpaper(advance = true, triggerEntrance = true)
                         }
 
+                        ACTION_PREVIEW_WALLPAPER -> {
+                            pendingUnlockSwitch = false
+                            syncEffectSettings()
+                            val targetId = intent.getStringExtra(EXTRA_WALLPAPER_ID)
+                            if (!targetId.isNullOrBlank()) {
+                                loadSpecificWallpaper(targetId)
+                            }
+                        }
+
                         ACTION_CONFIG_CHANGED -> {
+                            syncEffectSettings()
                             loadNextWallpaper(advance = false, triggerEntrance = false)
                         }
                     }
@@ -85,6 +100,7 @@ class ParallaxWallpaperService : WallpaperService() {
                 glSurfaceView = view
                 renderer = r
 
+                syncEffectSettings()
                 registerControlReceiver()
                 loadNextWallpaper(advance = false, triggerEntrance = true)
             } catch (_: Throwable) {
@@ -165,6 +181,27 @@ class ParallaxWallpaperService : WallpaperService() {
             // No-op
         }
 
+        private fun syncEffectSettings() {
+            try {
+                renderer?.updateEffectSettings(
+                    intensity = prefs.getParallaxIntensity(),
+                    style = prefs.getEntranceStyle(),
+                    particles = prefs.isParticlesEnabled()
+                )
+            } catch (_: Throwable) {
+            }
+        }
+
+        private fun loadSpecificWallpaper(wallpaperId: String) {
+            try {
+                val all = WallpaperRepository.loadAllWallpapers(this@ParallaxWallpaperService, prefs)
+                val target = all.firstOrNull { it.id == wallpaperId } ?: return
+                prefs.setLastShownId(target.id)
+                renderer?.queueWallpaper(target, triggerEntrance = true)
+            } catch (_: Throwable) {
+            }
+        }
+
         private fun loadNextWallpaper(advance: Boolean, triggerEntrance: Boolean) {
             try {
                 val all = WallpaperRepository.loadAllWallpapers(this@ParallaxWallpaperService, prefs)
@@ -201,6 +238,7 @@ class ParallaxWallpaperService : WallpaperService() {
                 val filter = IntentFilter().apply {
                     addAction(Intent.ACTION_USER_PRESENT)
                     addAction(ACTION_TEST_NEXT_WALLPAPER)
+                    addAction(ACTION_PREVIEW_WALLPAPER)
                     addAction(ACTION_CONFIG_CHANGED)
                 }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -244,7 +282,9 @@ class ParallaxWallpaperService : WallpaperService() {
 
     companion object {
         const val ACTION_TEST_NEXT_WALLPAPER = "com.depthshift.wallpaper.ACTION_TEST_NEXT_WALLPAPER"
+        const val ACTION_PREVIEW_WALLPAPER = "com.depthshift.wallpaper.ACTION_PREVIEW_WALLPAPER"
         const val ACTION_CONFIG_CHANGED = "com.depthshift.wallpaper.ACTION_CONFIG_CHANGED"
+        const val EXTRA_WALLPAPER_ID = "extra_wallpaper_id"
 
         private const val MAX_TILT_RADIANS = 0.55f
         private const val LOW_PASS_ALPHA = 0.14f
