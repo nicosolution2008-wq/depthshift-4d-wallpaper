@@ -84,17 +84,19 @@ jobs:
         working-directory: android-app
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - name: Verify APK output
+      - name: Verify and rename APK output
         run: |
-          APK_PATH="android-app/app/build/outputs/apk/debug/app-debug.apk"
-          test -f "$APK_PATH"
-          ls -lh "$APK_PATH"
+          SRC_APK="android-app/app/build/outputs/apk/debug/app-debug.apk"
+          OUT_APK="android-app/app/build/outputs/apk/debug/DepthShift-4D-Android.apk"
+          test -f "$SRC_APK"
+          cp "$SRC_APK" "$OUT_APK"
+          ls -lh "$OUT_APK"
 
-      - name: Upload Debug APK workflow artifact
+      - name: Upload Android APK workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DepthShift-4D-debug-apk
-          path: android-app/app/build/outputs/apk/debug/app-debug.apk
+          name: DepthShift-4D-Android-APK
+          path: android-app/app/build/outputs/apk/debug/DepthShift-4D-Android.apk
           if-no-files-found: error
 
       - name: Create or update GitHub Release (v1.0-latest)
@@ -105,7 +107,7 @@ jobs:
           draft: false
           prerelease: false
           make_latest: true
-          files: android-app/app/build/outputs/apk/debug/app-debug.apk
+          files: android-app/app/build/outputs/apk/debug/DepthShift-4D-Android.apk
           body: |
             Automated offline cloud build of **DepthShift 4D** (`com.depthshift.wallpaper`).
 
