@@ -102,20 +102,57 @@
 
         </LinearLayout>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnReelSetWallpaper"
+        <LinearLayout
             android:layout_width="wrap_content"
-            android:layout_height="46dp"
-            android:minWidth="0dp"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:text="@string/btn_set_live_wallpaper"
-            android:textAllCaps="false"
-            android:textColor="@color/amoled_bg"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            app:backgroundTint="@color/accent_cyan"
-            app:cornerRadius="23dp" />
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/btnReelComments"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/bg_pill_badge"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="@string/comments_title"
+                    android:src="@drawable/ic_comment_bubble" />
+
+                <TextView
+                    android:id="@+id/tvReelCommentCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:text="0"
+                    android:textColor="@color/text_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnReelSetWallpaper"
+                android:layout_width="wrap_content"
+                android:layout_height="46dp"
+                android:minWidth="0dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="@string/btn_set_live_wallpaper"
+                android:textAllCaps="false"
+                android:textColor="@color/amoled_bg"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/accent_cyan"
+                app:cornerRadius="23dp" />
+        </LinearLayout>
 
     </LinearLayout>
 

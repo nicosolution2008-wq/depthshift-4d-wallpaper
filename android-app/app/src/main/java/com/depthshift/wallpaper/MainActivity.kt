@@ -44,16 +44,10 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     private lateinit var ivTopProfileAvatar: ImageView
 
     private lateinit var pageGallery: View
-    private lateinit var pageExplore: View
     private lateinit var pageUpload: View
     private lateinit var pageEffects: View
     private lateinit var bottomNav: BottomNavigationView
-    private lateinit var fabCenterUpload: FloatingActionButton
-    private lateinit var tvPackAnimeCount: TextView
-    private lateinit var tvPackCarsCount: TextView
-    private lateinit var tvPackClassicCount: TextView
-    private lateinit var tvPackNatureCount: TextView
-    private var isUploadCenterActive = false
+    private lateinit var fabCenterShorts: FloatingActionButton
     private lateinit var categoryChipScroll: View
     private lateinit var downloadsActionBar: View
     private lateinit var tvTabHeading: TextView
@@ -144,15 +138,10 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
 
         pageGallery = findViewById(R.id.pageGallery)
-        pageExplore = findViewById(R.id.pageExplore)
         pageUpload = findViewById(R.id.pageUpload)
         pageEffects = findViewById(R.id.pageEffects)
         bottomNav = findViewById(R.id.bottomNav)
-        fabCenterUpload = findViewById(R.id.fabCenterUpload)
-        tvPackAnimeCount = findViewById(R.id.tvPackAnimeCount)
-        tvPackCarsCount = findViewById(R.id.tvPackCarsCount)
-        tvPackClassicCount = findViewById(R.id.tvPackClassicCount)
-        tvPackNatureCount = findViewById(R.id.tvPackNatureCount)
+        fabCenterShorts = findViewById(R.id.fabCenterShorts)
         categoryChipScroll = findViewById(R.id.categoryChipScroll)
         downloadsActionBar = findViewById(R.id.downloadsActionBar)
         tvTabHeading = findViewById(R.id.tvTabHeading)
@@ -185,7 +174,6 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         switchLibraryAutoUnlock = findViewById(R.id.switchLibraryAutoUnlock)
         switchLibraryAutoLock = findViewById(R.id.switchLibraryAutoLock)
         val btnLibrarySwitchNow: MaterialButton = findViewById(R.id.btnLibrarySwitchNow)
-        val btnWatchUploadedReels: MaterialButton = findViewById(R.id.btnWatchUploadedReels)
 
         switchAnime = findViewById(R.id.switchAnime)
         switchCars = findViewById(R.id.switchCars)
@@ -315,10 +303,6 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             confirmValidatedUpload()
         }
 
-        btnWatchUploadedReels.setOnClickListener {
-            startActivity(Intent(this, ReelsActivity::class.java))
-        }
-
         btnLibrarySwitchNow.setOnClickListener {
             WallpaperApplyHelper.triggerNextWallpaperNow(this, prefs)
             refreshStudioAndCounts()
@@ -339,34 +323,15 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             notifyWallpaperConfigChanged()
         }
 
-        findViewById<MaterialButton>(R.id.btnExploreShuffle).setOnClickListener {
-            val all = WallpaperRepository.loadAllWallpapers(this, prefs)
-            if (all.isNotEmpty()) {
-                val pick = all.random()
-                val detailIntent = Intent(this, WallpaperDetailActivity::class.java).apply {
-                    putExtra(WallpaperDetailActivity.EXTRA_WALLPAPER_ID, pick.id)
-                }
-                startActivity(detailIntent)
-            }
-        }
-        findViewById<View>(R.id.cardPackAnime).setOnClickListener { openCategoryOnHome(R.id.chipCatAnime) }
-        findViewById<View>(R.id.cardPackCars).setOnClickListener { openCategoryOnHome(R.id.chipCatCars) }
-        findViewById<View>(R.id.cardPackClassic).setOnClickListener { openCategoryOnHome(R.id.chipCatClassic) }
-        findViewById<View>(R.id.cardPackNature).setOnClickListener { openCategoryOnHome(R.id.chipCatNature) }
-
-        fabCenterUpload.setOnClickListener {
-            isUploadCenterActive = true
-            bottomNav.menu.findItem(R.id.nav_upload_spacer).isChecked = true
-            refreshCurrentTab()
+        fabCenterShorts.setOnClickListener {
+            startActivity(Intent(this, ReelsActivity::class.java))
         }
 
         bottomNav.setOnItemSelectedListener { item ->
-            if (item.itemId == R.id.nav_upload_spacer) {
-                isUploadCenterActive = true
-                refreshCurrentTab()
+            if (item.itemId == R.id.nav_shorts_spacer) {
+                startActivity(Intent(this, ReelsActivity::class.java))
                 return@setOnItemSelectedListener false
             }
-            isUploadCenterActive = false
             currentTabId = item.itemId
             refreshCurrentTab()
             true
@@ -541,7 +506,6 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             pendingUploadResult = null
             cardUploadResult.visibility = View.GONE
             tvUploadEmptyHint.visibility = View.VISIBLE
-            isUploadCenterActive = false
             bottomNav.selectedItemId = R.id.nav_downloads
         }
     }
@@ -588,52 +552,27 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
     }
 
-    private fun openCategoryOnHome(chipId: Int) {
-        isUploadCenterActive = false
-        currentTabId = R.id.nav_home
-        bottomNav.selectedItemId = R.id.nav_home
-        chipGroupCategoryFilter.check(chipId)
-        refreshCurrentTab()
-    }
-
     private fun refreshCurrentTab() {
         val all = WallpaperRepository.loadAllWallpapers(this, prefs)
         refreshStudioAndCounts(all)
 
-        tvPackAnimeCount.text = "${all.count { it.category == WallpaperItem.CAT_ANIME }} 4D"
-        tvPackCarsCount.text = "${all.count { it.category == WallpaperItem.CAT_CARS }} 4D"
-        tvPackClassicCount.text = "${all.count { it.category == WallpaperItem.CAT_CLASSIC }} 4D"
-        tvPackNatureCount.text = "${all.count { it.category == WallpaperItem.CAT_NATURE }} 4D"
-
-        if (isUploadCenterActive) {
+        if (currentTabId == R.id.nav_upload) {
             adapter.pauseAllPreviews()
             pageGallery.visibility = View.GONE
-            pageExplore.visibility = View.GONE
             pageEffects.visibility = View.GONE
             pageUpload.visibility = View.VISIBLE
-            return
-        }
-
-        if (currentTabId == R.id.nav_explore) {
-            adapter.pauseAllPreviews()
-            pageGallery.visibility = View.GONE
-            pageUpload.visibility = View.GONE
-            pageEffects.visibility = View.GONE
-            pageExplore.visibility = View.VISIBLE
             return
         }
 
         if (currentTabId == R.id.nav_effects) {
             adapter.pauseAllPreviews()
             pageGallery.visibility = View.GONE
-            pageExplore.visibility = View.GONE
             pageUpload.visibility = View.GONE
             pageEffects.visibility = View.VISIBLE
             return
         }
 
         pageGallery.visibility = View.VISIBLE
-        pageExplore.visibility = View.GONE
         pageUpload.visibility = View.GONE
         pageEffects.visibility = View.GONE
 

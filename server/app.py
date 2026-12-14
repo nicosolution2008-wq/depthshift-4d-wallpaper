@@ -11,6 +11,7 @@ DATA_DIR = Path(__file__).resolve().parent / "data"
 MEDIA_DIR = DATA_DIR / "media"
 AVATARS_DIR = DATA_DIR / "avatars"
 DB_FILE = DATA_DIR / "wallpapers.json"
+COMMENTS_FILE = DATA_DIR / "comments.json"
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 MEDIA_DIR.mkdir(parents=True, exist_ok=True)
@@ -104,3 +105,41 @@ async def upload_wallpaper(
     items.insert(0, entry)
     save_db(items)
     return {"ok": True, "wallpaper": entry}
+
+
+def load_comments() -> dict:
+    if not COMMENTS_FILE.exists():
+        return {}
+    try:
+        return json.loads(COMMENTS_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+@app.get("/comments/{wallpaper_id}")
+def get_comments(wallpaper_id: str):
+    all_c = load_comments()
+    return {"comments": all_c.get(wallpaper_id, [])}
+
+
+@app.post("/comments/{wallpaper_id}")
+def add_comment(
+    wallpaper_id: str,
+    authorName: str = Form("Creator"),
+    text: str = Form(...),
+):
+    clean = text.strip()[:220]
+    if not clean:
+        raise HTTPException(status_code=400, detail="Comment cannot be empty")
+    all_c = load_comments()
+    items = all_c.get(wallpaper_id, [])
+    entry = {
+        "id": f"cmt_{int(time.time() * 1000)}",
+        "authorName": authorName.strip()[:32] or "Creator",
+        "text": clean,
+        "timestampMs": int(time.time() * 1000),
+    }
+    items.insert(0, entry)
+    all_c[wallpaper_id] = items
+    COMMENTS_FILE.write_text(json.dumps(all_c, indent=2), encoding="utf-8")
+    return {"ok": True, "comment": entry, "comments": items}

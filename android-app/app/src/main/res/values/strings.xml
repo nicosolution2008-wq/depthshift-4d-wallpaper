@@ -8,18 +8,15 @@
     <string name="wallpaper_lock_description">Independent Lock Screen 4D live MP4 wallpaper so Lock &amp; Home stay separate.</string>
 
     <string name="nav_home">Home</string>
-    <string name="nav_explore">Explore</string>
+    <string name="nav_shorts">Shorts</string>
     <string name="nav_upload">Upload</string>
     <string name="nav_downloads">Library</string>
     <string name="nav_effects">Studio</string>
 
-    <string name="explore_title">Explore 4D Packs</string>
-    <string name="explore_subtitle">Tap any pack to browse or shuffle a random 4D wallpaper instantly</string>
-    <string name="btn_surprise_shuffle">Surprise Me • Random 4D Wallpaper</string>
-    <string name="explore_pack_anime_desc">Cyber &amp; neon character loops</string>
-    <string name="explore_pack_cars_desc">GT-R, turbine wheels &amp; street drift</string>
-    <string name="explore_pack_classic_desc">AMOLED dark wealth &amp; minimal art</string>
-    <string name="explore_pack_nature_desc">Lush valleys &amp; serene motion</string>
+    <string name="comments_title">Comments</string>
+    <string name="hint_add_comment">Write a comment…</string>
+    <string name="btn_send">Post</string>
+    <string name="comments_empty">No comments yet. Be the first to comment!</string>
 
     <string name="btn_settings">Settings</string>
     <string name="btn_set_live_wallpaper">Set Wallpaper</string>
@@ -153,9 +150,8 @@
     <string name="toast_account_restored">Welcome back, %1$s! Your old account was restored.</string>
     <string name="toast_enter_account_login">Enter Name, Gender &amp; Date of Birth to sign in or create new</string>
 
-    <!-- Reels & Library Auto-Switch -->
-    <string name="btn_watch_reels">Watch Uploaded Reels</string>
-    <string name="reels_title">Uploaded Reels</string>
+    <!-- Shorts & Library Auto-Switch -->
+    <string name="reels_title">4D Shorts</string>
     <string name="library_autoswitch_title">Library Auto-Switch</string>
     <string name="library_autoswitch_sub">Wallpapers selected on Home or uploaded appear here and auto-switch cleanly</string>
 

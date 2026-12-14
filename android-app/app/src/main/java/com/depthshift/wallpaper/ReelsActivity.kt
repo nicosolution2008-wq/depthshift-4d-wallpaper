@@ -11,6 +11,7 @@ import android.view.Surface
 import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -21,11 +22,19 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.PagerSnapHelper
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
 
 class ReelsActivity : AppCompatActivity() {
 
+    private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private lateinit var prefs: WallpaperPrefs
     private lateinit var profilePrefs: ProfilePrefs
     private lateinit var rvReels: RecyclerView
@@ -82,8 +91,89 @@ class ReelsActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        uiScope.cancel()
         reelsAdapter.releaseAll()
         super.onDestroy()
+    }
+
+    private fun openCommentsSheet(item: WallpaperItem, onCountChanged: (Int) -> Unit) {
+        val dialog = BottomSheetDialog(this)
+        val sheetView = LayoutInflater.from(this).inflate(R.layout.bottom_sheet_comments, null)
+        dialog.setContentView(sheetView)
+
+        val tvTitle: TextView = sheetView.findViewById(R.id.tvSheetCommentsTitle)
+        val tvEmpty: TextView = sheetView.findViewById(R.id.tvCommentsEmpty)
+        val rvComments: RecyclerView = sheetView.findViewById(R.id.rvComments)
+        val etInput: EditText = sheetView.findViewById(R.id.etCommentInput)
+        val btnSend: MaterialButton = sheetView.findViewById(R.id.btnSendComment)
+
+        val commentAdapter = CommentListAdapter()
+        rvComments.layoutManager = LinearLayoutManager(this)
+        rvComments.adapter = commentAdapter
+
+        fun renderComments(list: List<WallpaperComment>) {
+            commentAdapter.submit(list)
+            tvTitle.text = "${getString(R.string.comments_title)} (${list.size})"
+            tvEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+            onCountChanged(list.size)
+        }
+
+        renderComments(CommentsStore.getLocalComments(this, item.id))
+
+        val serverUrl = profilePrefs.getCommunityServerUrl()
+        if (serverUrl.startsWith("http")) {
+            uiScope.launch {
+                val merged = withContext(Dispatchers.IO) {
+                    CommentsStore.fetchAndMergeServerComments(this@ReelsActivity, serverUrl, item.id)
+                }
+                renderComments(merged)
+            }
+        }
+
+        btnSend.setOnClickListener {
+            val text = etInput.text.toString().trim()
+            if (text.isEmpty()) return@setOnClickListener
+            val author = profilePrefs.getUserName().ifBlank { "Creator" }
+            val updated = CommentsStore.addLocalComment(this, item.id, author, text)
+            etInput.setText("")
+            renderComments(updated)
+
+            if (serverUrl.startsWith("http")) {
+                uiScope.launch(Dispatchers.IO) {
+                    CommentsStore.postCommentToServer(serverUrl, item.id, author, text)
+                }
+            }
+        }
+
+        dialog.show()
+    }
+
+    private class CommentListAdapter : RecyclerView.Adapter<CommentListAdapter.VH>() {
+        private val items = mutableListOf<WallpaperComment>()
+
+        fun submit(newItems: List<WallpaperComment>) {
+            items.clear()
+            items.addAll(newItems)
+            notifyDataSetChanged()
+        }
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+            val v = LayoutInflater.from(parent.context).inflate(R.layout.item_comment, parent, false)
+            return VH(v)
+        }
+
+        override fun onBindViewHolder(holder: VH, position: Int) {
+            val c = items[position]
+            holder.tvAuthor.text = "@${c.authorName}"
+            holder.tvText.text = c.text
+        }
+
+        override fun getItemCount(): Int = items.size
+
+        class VH(v: View) : RecyclerView.ViewHolder(v) {
+            val tvAuthor: TextView = v.findViewById(R.id.tvCommentAuthor)
+            val tvText: TextView = v.findViewById(R.id.tvCommentText)
+        }
     }
 
     inner class ReelsAdapter(
@@ -139,6 +229,8 @@ class ReelsActivity : AppCompatActivity() {
             private val tvReelCreatorName: TextView = itemView.findViewById(R.id.tvReelCreatorName)
             private val tvReelTitle: TextView = itemView.findViewById(R.id.tvReelTitle)
             private val tvReelMeta: TextView = itemView.findViewById(R.id.tvReelMeta)
+            private val btnReelComments: View = itemView.findViewById(R.id.btnReelComments)
+            private val tvReelCommentCount: TextView = itemView.findViewById(R.id.tvReelCommentCount)
             private val btnReelSetWallpaper: MaterialButton = itemView.findViewById(R.id.btnReelSetWallpaper)
 
             private var boundItem: WallpaperItem? = null
@@ -150,17 +242,22 @@ class ReelsActivity : AppCompatActivity() {
                 boundItem = item
 
                 val creator = item.uploaderName?.takeIf { it.isNotBlank() }
-                    ?: profilePrefs.getUserName().ifBlank { "DepthShift Creator" }
+                    ?: if (item.category == WallpaperItem.CAT_CUSTOM) {
+                        profilePrefs.getUserName().ifBlank { "DepthShift Creator" }
+                    } else {
+                        "DepthShift Studio"
+                    }
                 tvReelCreatorName.text = "@$creator"
                 tvReelTitle.text = item.title
-                tvReelMeta.text = if (item.isVideo) "${item.category} • 4D REEL" else "${item.category} • HD"
+                tvReelMeta.text = if (item.isVideo) "${item.category} • 4D SHORT" else "${item.category} • HD"
+                tvReelCommentCount.text = CommentsStore.getCommentCount(this@ReelsActivity, item.id).toString()
 
                 if (!item.uploaderAvatarUrl.isNullOrBlank()) {
                     ivReelCreatorAvatar.load(item.uploaderAvatarUrl) {
                         placeholder(R.drawable.ic_person_avatar)
                         error(R.drawable.ic_person_avatar)
                     }
-                } else {
+                } else if (item.uploaderName == profilePrefs.getUserName() || item.category == WallpaperItem.CAT_CUSTOM) {
                     val localAvatar = profilePrefs.getAvatarFile()
                     if (localAvatar.exists() && localAvatar.length() > 500L) {
                         try {
@@ -172,6 +269,8 @@ class ReelsActivity : AppCompatActivity() {
                     } else {
                         ivReelCreatorAvatar.setImageResource(R.drawable.ic_person_avatar)
                     }
+                } else {
+                    ivReelCreatorAvatar.setImageResource(R.drawable.ic_person_avatar)
                 }
 
                 ivReelThumb.tag = item.id
@@ -184,6 +283,12 @@ class ReelsActivity : AppCompatActivity() {
                                 ivReelThumb.setImageBitmap(bmp)
                             }
                         }
+                    }
+                }
+
+                btnReelComments.setOnClickListener {
+                    openCommentsSheet(item) { newCount ->
+                        tvReelCommentCount.text = newCount.toString()
                     }
                 }
 
