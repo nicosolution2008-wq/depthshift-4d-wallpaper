@@ -5,7 +5,8 @@ enum class MediaType {
     CUSTOM_IMAGE,
     CUSTOM_VIDEO,
     ASSET_VIDEO,
-    REMOTE_VIDEO
+    REMOTE_VIDEO,
+    REMOTE_IMAGE
 }
 
 data class WallpaperItem(
@@ -18,7 +19,10 @@ data class WallpaperItem(
     val foregroundPath: String? = null,
     val thumbnailUrl: String? = null,
     val isBoomIntro: Boolean = false,
-    val isFeatured: Boolean = false
+    val isFeatured: Boolean = false,
+    val uploaderName: String? = null,
+    val uploaderGender: String? = null,
+    val uploaderAvatarUrl: String? = null
 ) {
     val isVideo: Boolean
         get() = mediaType == MediaType.CUSTOM_VIDEO ||
@@ -46,7 +50,7 @@ data class WallpaperItem(
                 "car", "cars", "3d cars", "supercars" -> CAT_CARS
                 "classic", "amoled", "abstract", "silly smiles", "4d parallax", "parallax" -> CAT_CLASSIC
                 "nature", "landscapes" -> CAT_NATURE
-                "custom" -> CAT_CUSTOM
+                "custom", "community", "uploads" -> CAT_CUSTOM
                 else -> CAT_CLASSIC
             }
         }

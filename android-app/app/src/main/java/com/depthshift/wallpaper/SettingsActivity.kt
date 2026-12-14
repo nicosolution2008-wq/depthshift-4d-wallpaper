@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
+import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
@@ -22,6 +23,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private lateinit var prefs: WallpaperPrefs
+    private lateinit var profilePrefs: ProfilePrefs
 
     private lateinit var tvSettingsHomeCurrent: TextView
     private lateinit var tvSettingsLockCurrent: TextView
@@ -39,6 +41,7 @@ class SettingsActivity : AppCompatActivity() {
         setContentView(R.layout.activity_settings)
 
         prefs = WallpaperPrefs(this)
+        profilePrefs = ProfilePrefs(this)
 
         val btnBack: MaterialButton = findViewById(R.id.btnSettingsBack)
         val btnBindHome: MaterialButton = findViewById(R.id.btnSettingsBindHome)
@@ -119,6 +122,15 @@ class SettingsActivity : AppCompatActivity() {
             notifyConfigChanged()
             refreshStatusLabels()
             Toast.makeText(this, R.string.toast_settings_reset, Toast.LENGTH_SHORT).show()
+        }
+
+        val etCommunityServerUrl: EditText = findViewById(R.id.etCommunityServerUrl)
+        val btnSaveServerUrl: MaterialButton = findViewById(R.id.btnSaveServerUrl)
+
+        etCommunityServerUrl.setText(profilePrefs.getCommunityServerUrl())
+        btnSaveServerUrl.setOnClickListener {
+            profilePrefs.setCommunityServerUrl(etCommunityServerUrl.text.toString())
+            Toast.makeText(this, R.string.toast_server_saved, Toast.LENGTH_SHORT).show()
         }
 
         btnSettingsCheckUpgrade.setOnClickListener {

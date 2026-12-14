@@ -130,4 +130,27 @@
     <string name="toast_settings_reset">Settings restored to defaults</string>
     <string name="toast_all_enabled">All 27 wallpapers enabled for rotation</string>
     <string name="toast_wallpaper_picker_error">Could not open live wallpaper picker</string>
+
+    <!-- User Profile & Onboarding -->
+    <string name="profile_title">Your Creator Profile</string>
+    <string name="profile_subtitle">Tell us your name, gender, and upload a profile photo so everyone sees who shared a wallpaper.</string>
+    <string name="btn_upload_avatar">Upload Profile Picture</string>
+    <string name="label_your_name">Your Name</string>
+    <string name="hint_your_name">Enter your name…</string>
+    <string name="label_your_gender">Gender</string>
+    <string name="gender_male">Male</string>
+    <string name="gender_female">Female</string>
+    <string name="gender_other">Other</string>
+    <string name="btn_save_profile">Save &amp; Continue</string>
+    <string name="toast_avatar_saved">Profile photo updated!</string>
+    <string name="toast_avatar_error">Could not load that image</string>
+    <string name="toast_name_required">Please enter your name (at least 2 letters)</string>
+    <string name="toast_profile_saved">Welcome, %1$s!</string>
+
+    <!-- Community Server Settings -->
+    <string name="settings_server_section">Community Upload Server</string>
+    <string name="settings_server_desc">Paste your deployed DepthShift Server URL so uploaded wallpapers are shared with all users.</string>
+    <string name="hint_server_url">https://your-server.onrender.com</string>
+    <string name="btn_save_server">Save Server URL</string>
+    <string name="toast_server_saved">Community Server URL saved</string>
 </resources>

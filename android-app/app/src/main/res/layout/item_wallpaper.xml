@@ -116,6 +116,16 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tvUploaderName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/accent_cyan"
+                    android:textSize="10sp"
+                    android:visibility="gone" />
+
+                <TextView
                     android:id="@+id/btnRemoveCustom"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"

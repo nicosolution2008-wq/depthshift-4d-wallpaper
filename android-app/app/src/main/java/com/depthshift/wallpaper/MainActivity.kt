@@ -2,14 +2,15 @@ package com.depthshift.wallpaper
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.net.Uri
 import android.os.Bundle
-import android.provider.OpenableColumns
 import android.view.View
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -38,7 +39,9 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private lateinit var prefs: WallpaperPrefs
+    private lateinit var profilePrefs: ProfilePrefs
     private lateinit var adapter: WallpaperAdapter
+    private lateinit var ivTopProfileAvatar: ImageView
 
     private lateinit var pageGallery: View
     private lateinit var pageExplore: View
@@ -119,6 +122,20 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         setContentView(R.layout.activity_main)
 
         prefs = WallpaperPrefs(this)
+        profilePrefs = ProfilePrefs(this)
+
+        if (!profilePrefs.isProfileCompleted()) {
+            startActivity(
+                Intent(this, ProfileActivity::class.java).apply {
+                    putExtra(ProfileActivity.EXTRA_ONBOARDING, true)
+                }
+            )
+        }
+
+        ivTopProfileAvatar = findViewById(R.id.ivTopProfileAvatar)
+        findViewById<View>(R.id.btnTopProfile).setOnClickListener {
+            startActivity(Intent(this, ProfileActivity::class.java))
+        }
 
         pageGallery = findViewById(R.id.pageGallery)
         pageExplore = findViewById(R.id.pageExplore)
@@ -340,9 +357,11 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     override fun onResume() {
         super.onResume()
         hasBaseline = false
+        refreshProfileAvatar()
         setupEffectsControls()
         setupCategorySwitches()
         refreshCurrentTab()
+        loadDynamicRemoteFeedAsync()
         adapter.resumeAllPreviews()
         try {
             val sm = sensorManager
@@ -441,27 +460,67 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
     }
 
+    private fun refreshProfileAvatar() {
+        val file = profilePrefs.getAvatarFile()
+        if (file.exists() && file.length() > 500L) {
+            try {
+                val bmp = BitmapFactory.decodeFile(file.absolutePath)
+                if (bmp != null) {
+                    ivTopProfileAvatar.setImageBitmap(bmp)
+                    return
+                }
+            } catch (_: Exception) {
+            }
+        }
+        ivTopProfileAvatar.setImageResource(R.drawable.ic_person_avatar)
+    }
+
     private fun confirmValidatedUpload() {
         val result = pendingUploadResult ?: return
         if (!result.passed) return
 
-        prefs.addCustomWallpaper(
-            uriString = result.uri.toString(),
-            title = result.title,
-            isVideo = result.isVideo
-        )
-        prefs.setCategoryEnabled(WallpaperItem.CAT_CUSTOM, true)
-        setupCategorySwitches()
-        notifyWallpaperConfigChanged()
-        Toast.makeText(
-            this,
-            getString(R.string.toast_upload_saved, result.title),
-            Toast.LENGTH_SHORT
-        ).show()
-        pendingUploadResult = null
-        cardUploadResult.visibility = View.GONE
-        tvUploadEmptyHint.visibility = View.VISIBLE
-        bottomNav.selectedItemId = R.id.nav_downloads
+        val uploaderName = profilePrefs.getUserName().ifBlank { "Creator" }
+        val uploaderGender = profilePrefs.getUserGender().ifBlank { "Other" }
+        val serverUrl = profilePrefs.getCommunityServerUrl()
+
+        btnUploadConfirm.isEnabled = false
+        uiScope.launch {
+            prefs.addCustomWallpaper(
+                uriString = result.uri.toString(),
+                title = result.title,
+                isVideo = result.isVideo,
+                uploaderName = uploaderName,
+                uploaderGender = uploaderGender
+            )
+            prefs.setCategoryEnabled(WallpaperItem.CAT_CUSTOM, true)
+
+            val outcome = withContext(Dispatchers.IO) {
+                CommunityServerClient.uploadWallpaper(
+                    context = this@MainActivity,
+                    serverUrl = serverUrl,
+                    fileUri = result.uri,
+                    title = result.title,
+                    isVideo = result.isVideo,
+                    profilePrefs = profilePrefs
+                )
+            }
+
+            if (outcome.uploadedToServer) {
+                withContext(Dispatchers.IO) {
+                    DynamicFeedLoader.fetchDynamicRemoteItems(serverUrl)
+                }
+            }
+
+            btnUploadConfirm.isEnabled = true
+            setupCategorySwitches()
+            notifyWallpaperConfigChanged()
+            Toast.makeText(this@MainActivity, outcome.message, Toast.LENGTH_LONG).show()
+            pendingUploadResult = null
+            cardUploadResult.visibility = View.GONE
+            tvUploadEmptyHint.visibility = View.VISIBLE
+            isUploadCenterActive = false
+            bottomNav.selectedItemId = R.id.nav_downloads
+        }
     }
 
     private fun applyMotionPreset(intensityPct: Int, style: Int, particles: Boolean) {
@@ -473,9 +532,10 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun loadDynamicRemoteFeedAsync() {
+        val serverUrl = profilePrefs.getCommunityServerUrl()
         uiScope.launch {
             val remoteItems = withContext(Dispatchers.IO) {
-                DynamicFeedLoader.fetchDynamicRemoteItems()
+                DynamicFeedLoader.fetchDynamicRemoteItems(serverUrl)
             }
             if (remoteItems.isNotEmpty()) {
                 refreshCurrentTab()
@@ -726,7 +786,9 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     prefs.addCustomWallpaper(
                         uriString = uri.toString(),
                         title = check.title,
-                        isVideo = check.isVideo
+                        isVideo = check.isVideo,
+                        uploaderName = profilePrefs.getUserName().ifBlank { null },
+                        uploaderGender = profilePrefs.getUserGender().ifBlank { null }
                     )
                     addedCount++
                 } else {

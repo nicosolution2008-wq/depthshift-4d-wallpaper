@@ -33,6 +33,7 @@ android {
         buildConfigField("String", "PEXELS_API_KEY", "\"${localProp("PEXELS_API_KEY")}\"")
         buildConfigField("String", "TENOR_API_KEY", "\"${localProp("TENOR_API_KEY")}\"")
         buildConfigField("String", "REMOTE_FEED_URL", "\"${localProp("REMOTE_FEED_URL")}\"")
+        buildConfigField("String", "COMMUNITY_SERVER_URL", "\"${localProp("COMMUNITY_SERVER_URL")}\"")
     }
 
     buildFeatures {

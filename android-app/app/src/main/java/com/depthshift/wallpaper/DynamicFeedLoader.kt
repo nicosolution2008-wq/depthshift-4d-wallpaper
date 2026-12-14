@@ -27,8 +27,12 @@ object DynamicFeedLoader {
         }
     }
 
-    fun fetchDynamicRemoteItems(): List<WallpaperItem> {
+    fun fetchDynamicRemoteItems(communityServerUrl: String = ""): List<WallpaperItem> {
         val collected = mutableListOf<WallpaperItem>()
+
+        if (communityServerUrl.startsWith("http")) {
+            collected.addAll(CommunityServerClient.fetchCommunityWallpapers(communityServerUrl))
+        }
 
         val feedUrl = BuildConfig.REMOTE_FEED_URL.trim()
         if (feedUrl.startsWith("http")) {

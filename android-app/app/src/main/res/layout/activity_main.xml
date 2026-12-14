@@ -68,6 +68,29 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
+            <!-- User Profile Avatar Button -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/btnTopProfile"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="6dp"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardBackgroundColor="@color/surface_card"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/accent_cyan"
+                app:strokeWidth="1.2dp">
+
+                <ImageView
+                    android:id="@+id/ivTopProfileAvatar"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@string/profile_title"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_person_avatar" />
+            </com.google.android.material.card.MaterialCardView>
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnTopSettings"
                 style="@style/Widget.Material3.Button.OutlinedButton"

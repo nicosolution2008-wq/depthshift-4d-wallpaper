@@ -56,11 +56,12 @@ class WallpaperDetailActivity : AppCompatActivity(), SensorEventListener {
         val btnApplyNow: MaterialButton = findViewById(R.id.btnApplyNow)
 
         tvDetailTitle.text = item.title
+        val byAuthor = if (!item.uploaderName.isNullOrBlank()) " • By ${item.uploaderName}" else ""
         tvDetailBadge.text = when {
-            item.isVideo -> "${item.category} • 4D LIVE MP4"
-            item.foregroundPath != null -> "${item.category} • 4D CUTOUT + DEPTH"
-            item.depthPath != null -> "${item.category} • 3D AI DEPTH"
-            else -> "${item.category} • HD"
+            item.isVideo -> "${item.category}$byAuthor • 4D LIVE MP4"
+            item.foregroundPath != null -> "${item.category}$byAuthor • 4D CUTOUT + DEPTH"
+            item.depthPath != null -> "${item.category}$byAuthor • 3D AI DEPTH"
+            else -> "${item.category}$byAuthor • HD"
         }
 
         glPreviewSurface = findViewById(R.id.glPreviewSurface)

@@ -2,10 +2,13 @@ package com.depthshift.wallpaper
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
 
-class WallpaperPrefs(context: Context) {
+class WallpaperPrefs(private val context: Context) {
 
     private val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -188,6 +191,8 @@ class WallpaperPrefs(context: Context) {
                 val uri = obj.optString("uri")
                 val title = obj.optString("title", "Custom ${i + 1}")
                 val isVideo = obj.optBoolean("isVideo", false)
+                val uploaderName = obj.optString("uploaderName").takeIf { it.isNotBlank() }
+                val uploaderGender = obj.optString("uploaderGender").takeIf { it.isNotBlank() }
                 if (id.isNotBlank() && uri.isNotBlank()) {
                     result.add(
                         WallpaperItem(
@@ -198,7 +203,9 @@ class WallpaperPrefs(context: Context) {
                             basePath = uri,
                             depthPath = null,
                             foregroundPath = null,
-                            isBoomIntro = true
+                            isBoomIntro = true,
+                            uploaderName = uploaderName,
+                            uploaderGender = uploaderGender
                         )
                     )
                 }
@@ -208,30 +215,72 @@ class WallpaperPrefs(context: Context) {
         return result
     }
 
-    fun addCustomWallpaper(uriString: String, title: String, isVideo: Boolean): WallpaperItem {
+    fun addCustomWallpaper(
+        uriString: String,
+        title: String,
+        isVideo: Boolean,
+        uploaderName: String? = null,
+        uploaderGender: String? = null
+    ): WallpaperItem {
         val current = getCustomWallpapers().toMutableList()
-        val existing = current.firstOrNull { it.basePath == uriString }
+        val id = "custom_${System.currentTimeMillis()}_${current.size}"
+        val persistedPath = copyUploadToInternalStorage(uriString, id, isVideo) ?: uriString
+        val existing = current.firstOrNull { it.basePath == persistedPath }
         if (existing != null) {
             return existing
         }
 
         val item = WallpaperItem(
-            id = "custom_${System.currentTimeMillis()}_${current.size}",
+            id = id,
             title = title.ifBlank { if (isVideo) "Custom Video" else "Custom Photo" },
             category = WallpaperItem.CAT_CUSTOM,
             mediaType = if (isVideo) MediaType.CUSTOM_VIDEO else MediaType.CUSTOM_IMAGE,
-            basePath = uriString,
+            basePath = persistedPath,
             depthPath = null,
             foregroundPath = null,
-            isBoomIntro = true
+            isBoomIntro = true,
+            uploaderName = uploaderName?.takeIf { it.isNotBlank() },
+            uploaderGender = uploaderGender?.takeIf { it.isNotBlank() }
         )
         current.add(item)
         saveCustomWallpapers(current)
         return item
     }
 
+    private fun copyUploadToInternalStorage(uriString: String, id: String, isVideo: Boolean): String? {
+        return try {
+            val uri = Uri.parse(uriString)
+            val ext = if (isVideo) "mp4" else "jpg"
+            val dir = File(context.applicationContext.filesDir, "uploads").apply { mkdirs() }
+            val outFile = File(dir, "$id.$ext")
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(outFile).use { output ->
+                    val buf = ByteArray(16 * 1024)
+                    while (true) {
+                        val read = input.read(buf)
+                        if (read <= 0) break
+                        output.write(buf, 0, read)
+                    }
+                    output.flush()
+                }
+            }
+            if (outFile.exists() && outFile.length() > 0L) Uri.fromFile(outFile).toString() else null
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
     fun removeCustomWallpaper(id: String) {
-        val updated = getCustomWallpapers().filterNot { it.id == id }
+        val current = getCustomWallpapers()
+        current.firstOrNull { it.id == id }?.let { item ->
+            try {
+                if (item.basePath.startsWith("file://")) {
+                    File(Uri.parse(item.basePath).path ?: "").delete()
+                }
+            } catch (_: Exception) {
+            }
+        }
+        val updated = current.filterNot { it.id == id }
         saveCustomWallpapers(updated)
         val disabled = getDisabledIds().toMutableSet()
         if (disabled.remove(id)) {
@@ -248,6 +297,8 @@ class WallpaperPrefs(context: Context) {
                 obj.put("uri", item.basePath)
                 obj.put("title", item.title)
                 obj.put("isVideo", item.mediaType == MediaType.CUSTOM_VIDEO)
+                if (!item.uploaderName.isNullOrBlank()) obj.put("uploaderName", item.uploaderName)
+                if (!item.uploaderGender.isNullOrBlank()) obj.put("uploaderGender", item.uploaderGender)
                 arr.put(obj)
             }
             prefs.edit().putString(KEY_CUSTOM_ITEMS, arr.toString()).apply()

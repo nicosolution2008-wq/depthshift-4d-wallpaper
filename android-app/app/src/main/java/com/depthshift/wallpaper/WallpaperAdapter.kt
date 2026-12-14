@@ -368,6 +368,7 @@ class WallpaperAdapter(
         private val ivVideoBadge: ImageView = itemView.findViewById(R.id.ivVideoBadge)
         private val cbEnabled: CheckBox = itemView.findViewById(R.id.cbEnabled)
         private val tvWallpaperTitle: TextView = itemView.findViewById(R.id.tvWallpaperTitle)
+        private val tvUploaderName: TextView = itemView.findViewById(R.id.tvUploaderName)
         private val btnRemoveCustom: TextView = itemView.findViewById(R.id.btnRemoveCustom)
 
         private var boundItem: WallpaperItem? = null
@@ -382,6 +383,12 @@ class WallpaperAdapter(
 
             tvWallpaperTitle.text = item.title
             tvCategoryBadge.text = item.category
+            if (!item.uploaderName.isNullOrBlank()) {
+                tvUploaderName.text = "By ${item.uploaderName}"
+                tvUploaderName.visibility = View.VISIBLE
+            } else {
+                tvUploaderName.visibility = View.GONE
+            }
 
             if (item.isVideo) {
                 ivVideoBadge.visibility = View.VISIBLE

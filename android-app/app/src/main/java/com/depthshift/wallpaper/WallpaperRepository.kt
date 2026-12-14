@@ -81,6 +81,7 @@ object WallpaperRepository {
                 }
 
                 MediaType.REMOTE_VIDEO -> null
+                MediaType.REMOTE_IMAGE -> decodeRemoteBitmap(item.thumbnailUrl ?: item.basePath, maxDim = 480)
             }
         } catch (_: Throwable) {
             null
@@ -139,6 +140,32 @@ object WallpaperRepository {
             }
         } catch (_: Throwable) {
             null
+        }
+    }
+
+    fun decodeRemoteBitmap(urlString: String, maxDim: Int = 2048): Bitmap? {
+        var conn: java.net.HttpURLConnection? = null
+        return try {
+            conn = (java.net.URL(urlString).openConnection() as java.net.HttpURLConnection).apply {
+                connectTimeout = 10_000
+                readTimeout = 15_000
+            }
+            val bytes = conn.inputStream.use { it.readBytes() }
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            val sampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, maxDim)
+            val opts = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+                inScaled = false
+            }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+        } catch (_: Throwable) {
+            null
+        } finally {
+            try {
+                conn?.disconnect()
+            } catch (_: Exception) {
+            }
         }
     }
 

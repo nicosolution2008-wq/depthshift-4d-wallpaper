@@ -598,6 +598,7 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
             val baseBmp: Bitmap? = when (item.mediaType) {
                 MediaType.BUNDLED_IMAGE -> WallpaperRepository.decodeAssetBitmap(context, item.basePath)
                 MediaType.CUSTOM_IMAGE -> WallpaperRepository.decodeUriBitmap(context, item.basePath)
+                MediaType.REMOTE_IMAGE -> WallpaperRepository.decodeRemoteBitmap(item.basePath)
                 else -> null
             }
 
