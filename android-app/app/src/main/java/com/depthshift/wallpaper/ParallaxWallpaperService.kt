@@ -46,6 +46,7 @@ open class ParallaxWallpaperService : WallpaperService() {
         private var pendingUnlockSwitch = false
         private var awaitingUnlockAfterScreenOff = false
         private var lastUnlockAdvanceElapsedMs = 0L
+        private var lastLockAdvanceElapsedMs = 0L
 
         private val rotationMatrix = FloatArray(9)
         private val orientationAngles = FloatArray(3)
@@ -66,16 +67,31 @@ open class ParallaxWallpaperService : WallpaperService() {
                     when (intent?.action) {
                         Intent.ACTION_SCREEN_OFF -> {
                             awaitingUnlockAfterScreenOff = true
+                            // Advance Lock Screen wallpaper right when the screen turns off
+                            if (prefs.isAutoSwitchLockEnabled() && !isStrictlyHomeEngine()) {
+                                val now = SystemClock.elapsedRealtime()
+                                if (now - lastLockAdvanceElapsedMs >= 1200L) {
+                                    lastLockAdvanceElapsedMs = now
+                                    loadWallpaperForRole(
+                                        forLock = true,
+                                        advance = true,
+                                        triggerEntrance = true
+                                    )
+                                }
+                            }
                         }
 
                         Intent.ACTION_SCREEN_ON -> {
-                            // If device is locked and this is a shared Home+Lock engine, ensure Lock wallpaper shows
-                            if (isSharedHomeAndLockEngine() && prefs.hasSeparateHomeAndLock()) {
-                                val locked = keyguardManager?.isKeyguardLocked == true
-                                if (locked) {
-                                    loadWallpaperForRole(forLock = true, advance = false, triggerEntrance = false)
+                            if (keyguardManager?.isKeyguardLocked == true) {
+                                // Ensure Lock Screen shows its latest Lock wallpaper
+                                if (isStrictlyLockEngine() || isSharedHomeAndLockEngine()) {
+                                    loadWallpaperForRole(
+                                        forLock = true,
+                                        advance = false,
+                                        triggerEntrance = true
+                                    )
                                 }
-                            } else if (awaitingUnlockAfterScreenOff && keyguardManager?.isKeyguardLocked == false) {
+                            } else if (awaitingUnlockAfterScreenOff) {
                                 // Devices with "None" lock screen security don't fire USER_PRESENT
                                 awaitingUnlockAfterScreenOff = false
                                 handleDeviceUnlocked()
@@ -272,11 +288,7 @@ open class ParallaxWallpaperService : WallpaperService() {
         private fun resolveCurrentRoleIsLock(): Boolean {
             if (isStrictlyLockEngine()) return true
             if (isStrictlyHomeEngine()) return false
-            // Shared engine: while phone is locked and user chose separate Home/Lock wallpapers, show Lock wallpaper
-            if (prefs.hasSeparateHomeAndLock() && keyguardManager?.isKeyguardLocked == true) {
-                return true
-            }
-            return false
+            return keyguardManager?.isKeyguardLocked == true
         }
 
         private fun matchesTarget(target: Int): Boolean {

@@ -8,9 +8,18 @@
     <string name="wallpaper_lock_description">Independent Lock Screen 4D live MP4 wallpaper so Lock &amp; Home stay separate.</string>
 
     <string name="nav_home">Home</string>
+    <string name="nav_explore">Explore</string>
     <string name="nav_upload">Upload</string>
     <string name="nav_downloads">Library</string>
     <string name="nav_effects">Studio</string>
+
+    <string name="explore_title">Explore 4D Packs</string>
+    <string name="explore_subtitle">Tap any pack to browse or shuffle a random 4D wallpaper instantly</string>
+    <string name="btn_surprise_shuffle">Surprise Me • Random 4D Wallpaper</string>
+    <string name="explore_pack_anime_desc">Cyber &amp; neon character loops</string>
+    <string name="explore_pack_cars_desc">GT-R, turbine wheels &amp; street drift</string>
+    <string name="explore_pack_classic_desc">AMOLED dark wealth &amp; minimal art</string>
+    <string name="explore_pack_nature_desc">Lush valleys &amp; serene motion</string>
 
     <string name="btn_settings">Settings</string>
     <string name="btn_set_live_wallpaper">Set Wallpaper</string>
@@ -88,9 +97,9 @@
 
     <!-- App Upgrade Section at the End of Settings -->
     <string name="settings_upgrade_section">App Upgrade</string>
-    <string name="btn_check_upgrade">Check for Upgrade</string>
-    <string name="btn_install_upgrade">Download &amp; Upgrade Now</string>
-    <string name="upgrade_idle">Tap to check GitHub Releases for a newer DepthShift 4D version.</string>
+    <string name="btn_check_upgrade">Upgrade this app to the latest version</string>
+    <string name="btn_install_upgrade">Upgrade this app to the latest version</string>
+    <string name="upgrade_idle">Tap to automatically check, download &amp; install the latest DepthShift 4D version.</string>
     <string name="upgrade_checking">Checking for new version…</string>
     <string name="upgrade_downloading">Downloading upgrade (%1$d%%)…</string>
     <string name="upgrade_allow_unknown">Allow \"Install unknown apps\" for DepthShift 4D, then tap again.</string>

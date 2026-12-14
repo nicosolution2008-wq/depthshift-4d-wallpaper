@@ -108,7 +108,7 @@ class WallpaperPrefs(context: Context) {
     }
 
     fun isAutoSwitchLockEnabled(): Boolean {
-        return prefs.getBoolean(KEY_AUTO_SWITCH_LOCK, false)
+        return prefs.getBoolean(KEY_AUTO_SWITCH_LOCK, true)
     }
 
     fun setAutoSwitchLockEnabled(enabled: Boolean) {

@@ -122,12 +122,7 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         btnSettingsCheckUpgrade.setOnClickListener {
-            val readyRelease = pendingRelease
-            if (readyRelease != null) {
-                downloadAndInstallUpgrade(readyRelease)
-            } else {
-                checkForUpgrade()
-            }
+            upgradeToLatestAutomatically()
         }
 
         refreshStatusLabels()
@@ -143,7 +138,7 @@ class SettingsActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private fun checkForUpgrade() {
+    private fun upgradeToLatestAutomatically() {
         if (isUpgradeBusy) return
         isUpgradeBusy = true
         btnSettingsCheckUpgrade.isEnabled = false
@@ -153,36 +148,21 @@ class SettingsActivity : AppCompatActivity() {
 
         uiScope.launch {
             val release = withContext(Dispatchers.IO) { AppUpdater.checkLatestRelease() }
-            isUpgradeBusy = false
-            btnSettingsCheckUpgrade.isEnabled = true
-            progressUpgrade.visibility = View.GONE
-            progressUpgrade.isIndeterminate = false
-
             if (release == null) {
+                isUpgradeBusy = false
+                btnSettingsCheckUpgrade.isEnabled = true
+                progressUpgrade.visibility = View.GONE
+                progressUpgrade.isIndeterminate = false
                 tvUpgradeStatus.text = "Could not reach GitHub Releases. Check your internet connection and try again."
                 return@launch
             }
 
-            val sizeMb = if (release.sizeBytes > 0) String.format("%.1f MB", release.sizeBytes / (1024f * 1024f)) else ""
             pendingRelease = release
-            btnSettingsCheckUpgrade.setText(R.string.btn_install_upgrade)
-            tvUpgradeStatus.text = if (release.isNewer) {
-                "New version ${release.tagName} ready ($sizeMb). Tap below to automatically download and install!"
-            } else {
-                "Latest GitHub release is ${release.tagName} ($sizeMb). Tap below if you want to reinstall/upgrade."
-            }
-        }
-    }
+            val sizeMb = if (release.sizeBytes > 0) String.format("%.1f MB", release.sizeBytes / (1024f * 1024f)) else ""
+            progressUpgrade.isIndeterminate = false
+            progressUpgrade.progress = 0
+            tvUpgradeStatus.text = "Downloading ${release.tagName} ($sizeMb)…"
 
-    private fun downloadAndInstallUpgrade(release: ReleaseInfo) {
-        if (isUpgradeBusy) return
-        isUpgradeBusy = true
-        btnSettingsCheckUpgrade.isEnabled = false
-        progressUpgrade.visibility = View.VISIBLE
-        progressUpgrade.isIndeterminate = false
-        progressUpgrade.progress = 0
-
-        uiScope.launch {
             val apkFile = withContext(Dispatchers.IO) {
                 AppUpdater.downloadApk(this@SettingsActivity, release.apkUrl) { pct ->
                     runOnUiThread {
@@ -204,7 +184,7 @@ class SettingsActivity : AppCompatActivity() {
             if (!launched) {
                 tvUpgradeStatus.setText(R.string.upgrade_allow_unknown)
             } else {
-                tvUpgradeStatus.text = "Installer opened for ${release.tagName}!"
+                tvUpgradeStatus.text = "Installing ${release.tagName}!"
             }
         }
     }
