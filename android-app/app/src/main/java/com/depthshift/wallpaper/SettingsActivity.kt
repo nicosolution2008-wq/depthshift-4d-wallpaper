@@ -4,7 +4,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
-import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
@@ -66,7 +65,7 @@ class SettingsActivity : AppCompatActivity() {
         progressUpgrade = findViewById(R.id.progressUpgrade)
         btnSettingsCheckUpgrade = findViewById(R.id.btnSettingsCheckUpgrade)
 
-        tvSettingsVersion.text = "v${BuildConfig.VERSION_NAME}"
+        tvSettingsVersion.text = BuildConfig.VERSION_NAME
 
         btnBack.setOnClickListener { finish() }
         btnBindHome.setOnClickListener { WallpaperApplyHelper.openPickerForScreen(this, forLockScreen = false) }
@@ -124,15 +123,6 @@ class SettingsActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.toast_settings_reset, Toast.LENGTH_SHORT).show()
         }
 
-        val etCommunityServerUrl: EditText = findViewById(R.id.etCommunityServerUrl)
-        val btnSaveServerUrl: MaterialButton = findViewById(R.id.btnSaveServerUrl)
-
-        etCommunityServerUrl.setText(profilePrefs.getCommunityServerUrl())
-        btnSaveServerUrl.setOnClickListener {
-            profilePrefs.setCommunityServerUrl(etCommunityServerUrl.text.toString())
-            Toast.makeText(this, R.string.toast_server_saved, Toast.LENGTH_SHORT).show()
-        }
-
         btnSettingsCheckUpgrade.setOnClickListener {
             upgradeToLatestAutomatically()
         }
@@ -166,6 +156,17 @@ class SettingsActivity : AppCompatActivity() {
                 progressUpgrade.visibility = View.GONE
                 progressUpgrade.isIndeterminate = false
                 tvUpgradeStatus.text = "Could not reach GitHub Releases. Check your internet connection and try again."
+                return@launch
+            }
+
+            if (!release.isNewer) {
+                isUpgradeBusy = false
+                btnSettingsCheckUpgrade.isEnabled = true
+                progressUpgrade.visibility = View.GONE
+                progressUpgrade.isIndeterminate = false
+                val msg = "You are already on the latest version (${BuildConfig.VERSION_NAME})!"
+                tvUpgradeStatus.text = msg
+                Toast.makeText(this@SettingsActivity, msg, Toast.LENGTH_SHORT).show()
                 return@launch
             }
 

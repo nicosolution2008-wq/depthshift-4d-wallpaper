@@ -58,8 +58,11 @@ object AppUpdater {
             if (apkUrl.isBlank()) return null
 
             val remoteBuildNum = extractTrailingNumber(tag)
-            val isNewer = remoteBuildNum > BuildConfig.VERSION_CODE ||
-                (tag.isNotBlank() && tag != BuildConfig.VERSION_NAME)
+            val isNewer = if (remoteBuildNum > 0) {
+                remoteBuildNum > BuildConfig.VERSION_CODE
+            } else {
+                tag.isNotBlank() && tag != BuildConfig.VERSION_NAME
+            }
 
             ReleaseInfo(
                 tagName = tag,

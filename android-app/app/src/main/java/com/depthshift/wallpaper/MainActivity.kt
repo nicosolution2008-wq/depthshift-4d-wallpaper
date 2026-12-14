@@ -136,6 +136,9 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         findViewById<View>(R.id.btnTopProfile).setOnClickListener {
             startActivity(Intent(this, ProfileActivity::class.java))
         }
+        findViewById<View>(R.id.layoutBrandHeader).setOnClickListener {
+            startActivity(Intent(this, ProfileActivity::class.java))
+        }
 
         pageGallery = findViewById(R.id.pageGallery)
         pageExplore = findViewById(R.id.pageExplore)
@@ -154,7 +157,6 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         chipGroupCategoryFilter = findViewById(R.id.chipGroupCategoryFilter)
 
         val btnTopSettings: MaterialButton = findViewById(R.id.btnTopSettings)
-        val btnSetWallpaperTop: MaterialButton = findViewById(R.id.btnSetWallpaperTop)
         val btnSetWallpaper: MaterialButton = findViewById(R.id.btnSetWallpaper)
         val btnStudioSetLock: MaterialButton = findViewById(R.id.btnStudioSetLock)
         val btnTestNext: MaterialButton = findViewById(R.id.btnTestNext)
@@ -248,22 +250,6 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
         btnTopSettings.setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
-        }
-
-        btnSetWallpaperTop.setOnClickListener {
-            val all = WallpaperRepository.loadAllWallpapers(this, prefs)
-            val current = all.firstOrNull { it.id == prefs.getHomeWallpaperId() } ?: all.firstOrNull()
-            if (current != null) {
-                WallpaperApplyHelper.applyWithChoice(
-                    activity = this,
-                    prefs = prefs,
-                    item = current,
-                    forceChooser = true,
-                    onApplied = { refreshStudioAndCounts() }
-                )
-            } else {
-                WallpaperApplyHelper.openPickerForScreen(this, forLockScreen = false)
-            }
         }
 
         btnSetWallpaper.setOnClickListener {

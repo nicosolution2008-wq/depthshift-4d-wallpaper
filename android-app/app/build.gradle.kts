@@ -26,8 +26,9 @@ android {
         applicationId = "com.depthshift.wallpaper"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "2.0.0"
+        val ciBuildNum = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+        versionCode = ciBuildNum ?: 2
+        versionName = if (ciBuildNum != null) "v1.0.$ciBuildNum" else "2.0.0"
 
         // Paste your free API keys in android-app/local.properties (never committed to git)
         buildConfigField("String", "PEXELS_API_KEY", "\"${localProp("PEXELS_API_KEY")}\"")

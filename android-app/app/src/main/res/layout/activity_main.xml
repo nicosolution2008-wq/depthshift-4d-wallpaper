@@ -10,40 +10,72 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Sleek AMOLED Header with App Icon, "Settings" option at the top, and "Set Live" -->
+        <!-- Sleek AMOLED Header: DepthShift 4D Icon + Mixed Profile Badge (opens Profile) & Top-Right Settings Icon Only -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@color/amoled_bg"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="12dp"
+            android:paddingStart="14dp"
             android:paddingTop="14dp"
-            android:paddingEnd="12dp"
+            android:paddingEnd="14dp"
             android:paddingBottom="10dp">
 
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:layout_marginEnd="9dp"
-                app:cardBackgroundColor="@color/surface_card"
-                app:cardCornerRadius="11dp"
-                app:cardElevation="0dp"
-                app:strokeColor="#4000E5FF"
-                app:strokeWidth="1dp">
+            <!-- Mixed DepthShift 4D + Profile Icon (tapping opens User Profile) -->
+            <FrameLayout
+                android:id="@+id/btnTopProfile"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:layout_marginEnd="10dp"
+                android:clickable="true"
+                android:focusable="true">
 
-                <ImageView
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:contentDescription="@string/app_name"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/ic_launcher_art" />
-            </com.google.android.material.card.MaterialCardView>
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="top|start"
+                    app:cardBackgroundColor="@color/surface_card"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="#4000E5FF"
+                    app:strokeWidth="1dp">
+
+                    <ImageView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@string/app_name"
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/ic_launcher_art" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="bottom|end"
+                    app:cardBackgroundColor="@color/amoled_bg"
+                    app:cardCornerRadius="11dp"
+                    app:cardElevation="4dp"
+                    app:strokeColor="@color/accent_cyan"
+                    app:strokeWidth="1.4dp">
+
+                    <ImageView
+                        android:id="@+id/ivTopProfileAvatar"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@string/profile_title"
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/ic_person_avatar" />
+                </com.google.android.material.card.MaterialCardView>
+            </FrameLayout>
 
             <LinearLayout
+                android:id="@+id/layoutBrandHeader"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
                 android:orientation="vertical">
 
                 <TextView
@@ -54,7 +86,7 @@
                     android:maxLines="1"
                     android:text="@string/app_name"
                     android:textColor="@color/text_primary"
-                    android:textSize="17sp"
+                    android:textSize="18sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -64,75 +96,30 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:textColor="@color/accent_cyan"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- User Profile Avatar Button -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/btnTopProfile"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:layout_marginEnd="6dp"
-                android:clickable="true"
-                android:focusable="true"
-                app:cardBackgroundColor="@color/surface_card"
-                app:cardCornerRadius="18dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/accent_cyan"
-                app:strokeWidth="1.2dp">
-
-                <ImageView
-                    android:id="@+id/ivTopProfileAvatar"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:contentDescription="@string/profile_title"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/ic_person_avatar" />
-            </com.google.android.material.card.MaterialCardView>
-
+            <!-- Top-Right Settings Icon Only ("Set Live" removed) -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnTopSettings"
                 style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_marginEnd="6dp"
-                android:minWidth="0dp"
-                android:paddingStart="10dp"
-                android:paddingEnd="11dp"
-                android:text="@string/btn_settings"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary"
-                android:textSize="11sp"
-                android:textStyle="bold"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:contentDescription="@string/btn_settings"
+                android:insetLeft="0dp"
+                android:insetTop="0dp"
+                android:insetRight="0dp"
+                android:insetBottom="0dp"
+                android:padding="0dp"
                 app:backgroundTint="@color/surface_card"
-                app:cornerRadius="18dp"
+                app:cornerRadius="21dp"
                 app:icon="@drawable/ic_settings_gear"
                 app:iconGravity="textStart"
-                app:iconPadding="4dp"
-                app:iconSize="14dp"
+                app:iconPadding="0dp"
+                app:iconSize="20dp"
                 app:iconTint="@color/accent_cyan"
                 app:strokeColor="@color/divider_subtle" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnSetWallpaperTop"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:minWidth="0dp"
-                android:paddingStart="11dp"
-                android:paddingEnd="12dp"
-                android:text="@string/btn_set_live_short"
-                android:textAllCaps="false"
-                android:textColor="@color/amoled_bg"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                app:backgroundTint="@color/accent_cyan"
-                app:cornerRadius="18dp"
-                app:icon="@drawable/ic_bolt_4d"
-                app:iconGravity="textStart"
-                app:iconPadding="3dp"
-                app:iconSize="13dp"
-                app:iconTint="@color/amoled_bg" />
 
         </LinearLayout>
 

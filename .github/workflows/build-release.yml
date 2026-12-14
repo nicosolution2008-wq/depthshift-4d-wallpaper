@@ -35,6 +35,12 @@ jobs:
           java-version: "17"
           cache: "gradle"
 
+      - name: Cache Android debug keystore for in-place app upgrades
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore-v1
+
       - name: Configure Android SDK
         run: |
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
@@ -64,6 +70,8 @@ jobs:
 
       - name: Build Debug APK
         working-directory: android-app
+        env:
+          COMMUNITY_SERVER_URL: ${{ secrets.COMMUNITY_SERVER_URL }}
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Verify and rename APK output
