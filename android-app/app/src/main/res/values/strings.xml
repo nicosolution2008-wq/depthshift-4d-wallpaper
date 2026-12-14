@@ -133,19 +133,31 @@
 
     <!-- User Profile & Onboarding -->
     <string name="profile_title">Your Creator Profile</string>
-    <string name="profile_subtitle">Tell us your name, gender, and upload a profile photo so everyone sees who shared a wallpaper.</string>
+    <string name="profile_subtitle">Enter Name, Gender, and Date of Birth (your password). Returning users get their old account back automatically.</string>
     <string name="btn_upload_avatar">Upload Profile Picture</string>
     <string name="label_your_name">Your Name</string>
     <string name="hint_your_name">Enter your name…</string>
+    <string name="label_your_dob">Date of Birth (Account Password)</string>
+    <string name="hint_your_dob">Tap to select DD/MM/YYYY</string>
     <string name="label_your_gender">Gender</string>
     <string name="gender_male">Male</string>
     <string name="gender_female">Female</string>
     <string name="gender_other">Other</string>
-    <string name="btn_save_profile">Save &amp; Continue</string>
+    <string name="btn_save_profile">Continue / Sign In</string>
+    <string name="btn_switch_account">Switch Account / Sign Out</string>
     <string name="toast_avatar_saved">Profile photo updated!</string>
     <string name="toast_avatar_error">Could not load that image</string>
     <string name="toast_name_required">Please enter your name (at least 2 letters)</string>
-    <string name="toast_profile_saved">Welcome, %1$s!</string>
+    <string name="toast_dob_required">Please select your Date of Birth</string>
+    <string name="toast_profile_saved">Welcome, %1$s! Account created.</string>
+    <string name="toast_account_restored">Welcome back, %1$s! Your old account was restored.</string>
+    <string name="toast_enter_account_login">Enter Name, Gender &amp; Date of Birth to sign in or create new</string>
+
+    <!-- Reels & Library Auto-Switch -->
+    <string name="btn_watch_reels">Watch Uploaded Reels</string>
+    <string name="reels_title">Uploaded Reels</string>
+    <string name="library_autoswitch_title">Library Auto-Switch</string>
+    <string name="library_autoswitch_sub">Wallpapers selected on Home or uploaded appear here and auto-switch cleanly</string>
 
     <!-- Community Server Settings -->
     <string name="settings_server_section">Community Upload Server</string>

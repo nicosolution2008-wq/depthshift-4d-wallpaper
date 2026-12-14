@@ -44,6 +44,22 @@ def list_wallpapers():
     return {"version": 1, "wallpapers": load_db()}
 
 
+@app.post("/account/login")
+def account_login(
+    name: str = Form(...),
+    gender: str = Form(...),
+    dob: str = Form(...),
+):
+    key = f"{name.strip().lower()}|{gender.strip().lower()}|{dob.strip()}"
+    items = load_db()
+    user_uploads = [
+        w for w in items
+        if w.get("uploaderName", "").strip().lower() == name.strip().lower()
+        and w.get("uploaderGender", "").strip().lower() == gender.strip().lower()
+    ]
+    return {"ok": True, "accountKey": key, "restoredCount": len(user_uploads), "uploads": user_uploads}
+
+
 @app.post("/upload")
 async def upload_wallpaper(
     title: str = Form(...),

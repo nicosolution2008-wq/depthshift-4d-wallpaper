@@ -55,6 +55,11 @@
             android:exported="false"
             android:screenOrientation="portrait" />
 
+        <activity
+            android:name=".ReelsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
         <!-- Home Screen Live Wallpaper Service -->
         <service
             android:name=".ParallaxWallpaperService"

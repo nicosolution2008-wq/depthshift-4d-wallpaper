@@ -180,6 +180,14 @@ class WallpaperPrefs(private val context: Context) {
             .apply()
     }
 
+    fun getCustomWallpapersJson(): String {
+        return prefs.getString(KEY_CUSTOM_ITEMS, "[]") ?: "[]"
+    }
+
+    fun replaceCustomWallpapersJson(rawJson: String) {
+        prefs.edit().putString(KEY_CUSTOM_ITEMS, rawJson.ifBlank { "[]" }).apply()
+    }
+
     fun getCustomWallpapers(): List<WallpaperItem> {
         val result = mutableListOf<WallpaperItem>()
         try {

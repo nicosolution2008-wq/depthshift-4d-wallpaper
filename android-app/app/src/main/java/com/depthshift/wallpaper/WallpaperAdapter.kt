@@ -256,7 +256,11 @@ class WallpaperAdapter(
             releaseVideo()
             boundItem = item
             tvHeroTitle.text = item.title
-            tvHeroCategory.text = item.category
+            tvHeroCategory.text = if (!item.uploaderName.isNullOrBlank()) {
+                "${item.category} • By ${item.uploaderName}"
+            } else {
+                item.category
+            }
             loadThumbnailInto(ivHeroThumbnail, item)
 
             itemView.setOnClickListener { onOpenDetail(item) }

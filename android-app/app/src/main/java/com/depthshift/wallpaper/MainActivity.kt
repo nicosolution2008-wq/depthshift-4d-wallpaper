@@ -72,6 +72,9 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     private lateinit var tvStudioHomeCurrent: TextView
     private lateinit var tvStudioLockCurrent: TextView
     private lateinit var tvStudioUnlockStatus: TextView
+    private lateinit var tvLibraryQueueCount: TextView
+    private lateinit var switchLibraryAutoUnlock: MaterialSwitch
+    private lateinit var switchLibraryAutoLock: MaterialSwitch
 
     private lateinit var switchAnime: MaterialSwitch
     private lateinit var switchCars: MaterialSwitch
@@ -178,6 +181,11 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         tvStudioHomeCurrent = findViewById(R.id.tvStudioHomeCurrent)
         tvStudioLockCurrent = findViewById(R.id.tvStudioLockCurrent)
         tvStudioUnlockStatus = findViewById(R.id.tvStudioUnlockStatus)
+        tvLibraryQueueCount = findViewById(R.id.tvLibraryQueueCount)
+        switchLibraryAutoUnlock = findViewById(R.id.switchLibraryAutoUnlock)
+        switchLibraryAutoLock = findViewById(R.id.switchLibraryAutoLock)
+        val btnLibrarySwitchNow: MaterialButton = findViewById(R.id.btnLibrarySwitchNow)
+        val btnWatchUploadedReels: MaterialButton = findViewById(R.id.btnWatchUploadedReels)
 
         switchAnime = findViewById(R.id.switchAnime)
         switchCars = findViewById(R.id.switchCars)
@@ -208,11 +216,15 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             },
             onToggleChanged = { item, enabled ->
                 prefs.setWallpaperEnabled(item.id, enabled)
+                if (enabled) {
+                    prefs.setCategoryEnabled(item.category, true)
+                }
                 refreshStudioAndCounts()
                 notifyWallpaperConfigChanged()
             },
             onRemoveCustom = { item ->
                 prefs.removeCustomWallpaper(item.id)
+                profilePrefs.syncCurrentAccountUploads(prefs)
                 refreshCurrentTab()
                 notifyWallpaperConfigChanged()
             },
@@ -301,6 +313,30 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
         btnUploadConfirm.setOnClickListener {
             confirmValidatedUpload()
+        }
+
+        btnWatchUploadedReels.setOnClickListener {
+            startActivity(Intent(this, ReelsActivity::class.java))
+        }
+
+        btnLibrarySwitchNow.setOnClickListener {
+            WallpaperApplyHelper.triggerNextWallpaperNow(this, prefs)
+            refreshStudioAndCounts()
+        }
+
+        switchLibraryAutoUnlock.setOnCheckedChangeListener { _, isChecked ->
+            prefs.setAutoSwitchEnabled(isChecked)
+            prefs.setAutoSwitchLockEnabled(prefs.isAutoSwitchLockEnabled())
+            setupEffectsControls()
+            refreshStudioAndCounts()
+            notifyWallpaperConfigChanged()
+        }
+
+        switchLibraryAutoLock.setOnCheckedChangeListener { _, isChecked ->
+            prefs.setAutoSwitchLockEnabled(isChecked)
+            setupEffectsControls()
+            refreshStudioAndCounts()
+            notifyWallpaperConfigChanged()
         }
 
         findViewById<MaterialButton>(R.id.btnExploreShuffle).setOnClickListener {
@@ -478,6 +514,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 uploaderName = uploaderName,
                 uploaderGender = uploaderGender
             )
+            profilePrefs.syncCurrentAccountUploads(prefs)
             prefs.setCategoryEnabled(WallpaperItem.CAT_CUSTOM, true)
 
             val outcome = withContext(Dispatchers.IO) {
@@ -519,6 +556,12 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
     private fun loadDynamicRemoteFeedAsync() {
         val serverUrl = profilePrefs.getCommunityServerUrl()
+        val hasAnyRemote = serverUrl.startsWith("http") ||
+            BuildConfig.REMOTE_FEED_URL.trim().startsWith("http") ||
+            BuildConfig.PEXELS_API_KEY.trim().isNotEmpty() ||
+            BuildConfig.TENOR_API_KEY.trim().isNotEmpty()
+        if (!hasAnyRemote) return
+
         uiScope.launch {
             val remoteItems = withContext(Dispatchers.IO) {
                 DynamicFeedLoader.fetchDynamicRemoteItems(serverUrl)
@@ -731,6 +774,26 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         val lockItem = all.firstOrNull { it.id == prefs.getLockWallpaperId() } ?: homeItem
         tvStudioHomeCurrent.text = homeItem?.title ?: "None"
         tvStudioLockCurrent.text = lockItem?.title ?: "None"
+        tvLibraryQueueCount.text = "$activeCount in queue"
+
+        switchLibraryAutoUnlock.setOnCheckedChangeListener(null)
+        switchLibraryAutoUnlock.isChecked = prefs.isAutoSwitchEnabled()
+        switchLibraryAutoUnlock.setOnCheckedChangeListener { _, isChecked ->
+            prefs.setAutoSwitchEnabled(isChecked)
+            prefs.setAutoSwitchLockEnabled(prefs.isAutoSwitchLockEnabled())
+            setupEffectsControls()
+            refreshStudioAndCounts()
+            notifyWallpaperConfigChanged()
+        }
+
+        switchLibraryAutoLock.setOnCheckedChangeListener(null)
+        switchLibraryAutoLock.isChecked = prefs.isAutoSwitchLockEnabled()
+        switchLibraryAutoLock.setOnCheckedChangeListener { _, isChecked ->
+            prefs.setAutoSwitchLockEnabled(isChecked)
+            setupEffectsControls()
+            refreshStudioAndCounts()
+            notifyWallpaperConfigChanged()
+        }
 
         tvStudioUnlockStatus.text = when {
             activeCount < 2 -> "Select at least 2 wallpapers so Auto-Switch can rotate!"
@@ -783,6 +846,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             }
 
             if (addedCount > 0) {
+                profilePrefs.syncCurrentAccountUploads(prefs)
                 prefs.setCategoryEnabled(WallpaperItem.CAT_CUSTOM, true)
                 setupCategorySwitches()
                 refreshCurrentTab()

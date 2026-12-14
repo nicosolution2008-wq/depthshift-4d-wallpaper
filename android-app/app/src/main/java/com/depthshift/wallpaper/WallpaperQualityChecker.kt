@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
+import java.util.Locale
 import kotlin.math.min
 
 data class QualityCheckResult(
@@ -66,7 +67,7 @@ object WallpaperQualityChecker {
         if (sizeMb > MAX_FILE_SIZE_MB) {
             return fail(
                 uri, cleanTitle, isVideo, 0, 0, 0f, sizeMb,
-                "File is too large (${String.format("%.1f", sizeMb)} MB). Keep under 45 MB to prevent phone lag."
+                "File is too large (${String.format(Locale.US, "%.1f", sizeMb)} MB). Keep under 45 MB to prevent phone lag."
             )
         }
 
@@ -109,8 +110,8 @@ object WallpaperQualityChecker {
             }
 
             val tier = if (min(w, h) >= 1080) "Full HD" else "HD Ready"
-            val summary = "PASSED ($tier) • ${w}x${h} • ${String.format("%.1f", durSec)}s" +
-                if (sizeMb > 0f) " • ${String.format("%.1f", sizeMb)} MB" else ""
+            val summary = "PASSED ($tier) • ${w}x${h} • ${String.format(Locale.US, "%.1f", durSec)}s" +
+                if (sizeMb > 0f) " • ${String.format(Locale.US, "%.1f", sizeMb)} MB" else ""
             QualityCheckResult(
                 uri = uri,
                 title = title,
@@ -153,7 +154,7 @@ object WallpaperQualityChecker {
 
             val tier = if (min(w, h) >= 1080) "Full HD" else "HD Ready"
             val summary = "PASSED ($tier) • ${w}x${h}" +
-                if (sizeMb > 0f) " • ${String.format("%.1f", sizeMb)} MB" else ""
+                if (sizeMb > 0f) " • ${String.format(Locale.US, "%.1f", sizeMb)} MB" else ""
             QualityCheckResult(
                 uri = uri,
                 title = title,
