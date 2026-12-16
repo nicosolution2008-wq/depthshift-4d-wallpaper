@@ -70,7 +70,14 @@ object WallpaperRepository {
                 MediaType.CUSTOM_VIDEO -> {
                     val retriever = MediaMetadataRetriever()
                     try {
-                        retriever.setDataSource(context, Uri.parse(item.basePath))
+                        val uri = Uri.parse(item.basePath)
+                        if (uri.scheme == "file" && !uri.path.isNullOrBlank()) {
+                            java.io.FileInputStream(uri.path!!).use { fis ->
+                                retriever.setDataSource(fis.fd)
+                            }
+                        } else {
+                            retriever.setDataSource(context, uri)
+                        }
                         extractScaledFrame(retriever)
                     } finally {
                         try {

@@ -169,11 +169,17 @@ open class ParallaxWallpaperService : WallpaperService() {
                 val r = ParallaxRenderer(this@ParallaxWallpaperService)
                 r.setOnVideoCompletedListener {
                     if (isEngineVisible && prefs.isAutoNextOnCompleteEnabled()) {
+                        val beforeId = r.getCurrentWallpaperId()
                         loadWallpaperForRole(
                             forLock = resolveCurrentRoleIsLock(),
                             advance = true,
                             triggerEntrance = true
                         )
+                        // If only 1 wallpaper is in the queue, restart it seamlessly instead of stalling
+                        val afterId = if (resolveCurrentRoleIsLock()) prefs.getLockWallpaperId() else prefs.getHomeWallpaperId()
+                        if (beforeId != null && beforeId == afterId) {
+                            r.playBoomFromStart()
+                        }
                     }
                 }
                 view.setEGLContextClientVersion(2)

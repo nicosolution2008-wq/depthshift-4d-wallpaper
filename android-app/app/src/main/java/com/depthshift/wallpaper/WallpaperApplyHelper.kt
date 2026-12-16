@@ -26,7 +26,6 @@ object WallpaperApplyHelper {
                 val lockComp = wm.getWallpaperInfo(WallpaperManager.FLAG_LOCK)?.component
                 sysComp == homeComp && lockComp != homeComp
             } else {
-                // On API 26-33, only skip picker if Lock already uses dedicated Lock service or static lock wallpaper
                 val sysComp = wm.wallpaperInfo?.component
                 val dedicatedLockId = wm.getWallpaperId(WallpaperManager.FLAG_LOCK)
                 sysComp == homeComp && dedicatedLockId > 0
@@ -50,7 +49,7 @@ object WallpaperApplyHelper {
         }
     }
 
-    fun isBothSharedActive(context: Context): Boolean {
+    fun isOurServiceActiveAnywhere(context: Context): Boolean {
         return try {
             val wm = WallpaperManager.getInstance(context)
             val homeComp = homeServiceComponent(context)
@@ -58,7 +57,7 @@ object WallpaperApplyHelper {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 val sys = wm.getWallpaperInfo(WallpaperManager.FLAG_SYSTEM)?.component
                 val lck = wm.getWallpaperInfo(WallpaperManager.FLAG_LOCK)?.component
-                (sys == homeComp && (lck == homeComp || lck == lockComp))
+                sys == homeComp || lck == homeComp || lck == lockComp
             } else {
                 wm.wallpaperInfo?.component == homeComp
             }
@@ -68,8 +67,9 @@ object WallpaperApplyHelper {
     }
 
     /**
-     * Prompts the user for Home Screen / Lock Screen / Both (unless a default target was chosen in Settings)
-     * and routes Home to ParallaxWallpaperService and Lock to LockParallaxWallpaperService so they never overwrite each other.
+     * Never double-prompts:
+     * - If our Live Wallpaper is already active on the device, shows ONE fast in-app chooser (or applies instantly).
+     * - If our Live Wallpaper is not yet active on the device, launches Android's system picker directly ONCE.
      */
     fun applyWithChoice(
         activity: Activity,
@@ -78,9 +78,12 @@ object WallpaperApplyHelper {
         forceChooser: Boolean = false,
         onApplied: (() -> Unit)? = null
     ) {
-        val defaultTarget = prefs.getDefaultApplyTarget()
-        if (!forceChooser && defaultTarget != WallpaperPrefs.TARGET_ASK) {
-            applyToTarget(activity, prefs, item, defaultTarget)
+        if (!isOurServiceActiveAnywhere(activity)) {
+            prefs.setHomeWallpaperId(item.id)
+            prefs.setLockWallpaperId(item.id)
+            prefs.setWallpaperSelectedFor(item.id, forLockScreen = false, selected = true)
+            prefs.setWallpaperSelectedFor(item.id, forLockScreen = true, selected = true)
+            launchServicePicker(activity, homeServiceComponent(activity))
             onApplied?.invoke()
             return
         }
@@ -111,38 +114,33 @@ object WallpaperApplyHelper {
         item: WallpaperItem,
         target: Int
     ) {
-        prefs.setWallpaperEnabled(item.id, true)
-        prefs.setCategoryEnabled(item.category, true)
-
         when (target) {
             WallpaperPrefs.TARGET_HOME -> {
                 prefs.setHomeWallpaperId(item.id)
+                prefs.setWallpaperSelectedFor(item.id, forLockScreen = false, selected = true)
                 sendPreviewBroadcast(activity, item.id, WallpaperPrefs.TARGET_HOME)
-
-                if (isHomeExclusiveActive(activity)) {
+                if (isOurServiceActiveAnywhere(activity)) {
                     Toast.makeText(
                         activity,
                         activity.getString(R.string.toast_applied_home_instant, item.title),
                         Toast.LENGTH_SHORT
                     ).show()
                 } else {
-                    Toast.makeText(activity, R.string.toast_pick_home_hint, Toast.LENGTH_LONG).show()
                     launchServicePicker(activity, homeServiceComponent(activity))
                 }
             }
 
             WallpaperPrefs.TARGET_LOCK -> {
                 prefs.setLockWallpaperId(item.id)
+                prefs.setWallpaperSelectedFor(item.id, forLockScreen = true, selected = true)
                 sendPreviewBroadcast(activity, item.id, WallpaperPrefs.TARGET_LOCK)
-
-                if (isLockDedicatedActive(activity)) {
+                if (isLockDedicatedActive(activity) || isOurServiceActiveAnywhere(activity)) {
                     Toast.makeText(
                         activity,
                         activity.getString(R.string.toast_applied_lock_instant, item.title),
                         Toast.LENGTH_SHORT
                     ).show()
                 } else {
-                    Toast.makeText(activity, R.string.toast_pick_lock_hint, Toast.LENGTH_LONG).show()
                     launchServicePicker(activity, lockServiceComponent(activity))
                 }
             }
@@ -150,16 +148,16 @@ object WallpaperApplyHelper {
             else -> {
                 prefs.setHomeWallpaperId(item.id)
                 prefs.setLockWallpaperId(item.id)
+                prefs.setWallpaperSelectedFor(item.id, forLockScreen = false, selected = true)
+                prefs.setWallpaperSelectedFor(item.id, forLockScreen = true, selected = true)
                 sendPreviewBroadcast(activity, item.id, WallpaperPrefs.TARGET_BOTH)
-
-                if (isBothSharedActive(activity)) {
+                if (isOurServiceActiveAnywhere(activity)) {
                     Toast.makeText(
                         activity,
                         activity.getString(R.string.toast_applied_both_instant, item.title),
                         Toast.LENGTH_SHORT
                     ).show()
                 } else {
-                    Toast.makeText(activity, R.string.toast_pick_both_hint, Toast.LENGTH_LONG).show()
                     launchServicePicker(activity, homeServiceComponent(activity))
                 }
             }
@@ -168,29 +166,18 @@ object WallpaperApplyHelper {
 
     fun openPickerForScreen(activity: Activity, forLockScreen: Boolean) {
         if (forLockScreen) {
-            Toast.makeText(activity, R.string.toast_pick_lock_hint, Toast.LENGTH_LONG).show()
             launchServicePicker(activity, lockServiceComponent(activity))
         } else {
-            Toast.makeText(activity, R.string.toast_pick_home_hint, Toast.LENGTH_LONG).show()
             launchServicePicker(activity, homeServiceComponent(activity))
         }
     }
 
-    fun triggerNextWallpaperNow(context: Context, prefs: WallpaperPrefs): WallpaperItem? {
+    fun triggerNextWallpaperNow(context: Context, prefs: WallpaperPrefs, forLockScreen: Boolean = false): WallpaperItem? {
         val all = WallpaperRepository.loadAllWallpapers(context, prefs)
-        val autoTarget = prefs.getAutoSwitchTarget()
-        val nextItem = when (autoTarget) {
-            WallpaperPrefs.TARGET_LOCK -> prefs.selectWallpaperForScreen(all, forLockScreen = true, advance = true)
-            WallpaperPrefs.TARGET_BOTH -> {
-                val chosen = prefs.selectWallpaperForScreen(all, forLockScreen = false, advance = true)
-                if (chosen != null) prefs.setLockWallpaperId(chosen.id)
-                chosen
-            }
-            else -> prefs.selectWallpaperForScreen(all, forLockScreen = false, advance = true)
-        }
-
+        val nextItem = prefs.selectWallpaperForScreen(all, forLockScreen = forLockScreen, advance = true)
         if (nextItem != null) {
-            sendPreviewBroadcast(context, nextItem.id, autoTarget)
+            val target = if (forLockScreen) WallpaperPrefs.TARGET_LOCK else WallpaperPrefs.TARGET_HOME
+            sendPreviewBroadcast(context, nextItem.id, target)
             Toast.makeText(
                 context,
                 context.getString(R.string.toast_next_triggered, nextItem.title),

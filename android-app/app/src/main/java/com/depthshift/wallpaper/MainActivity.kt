@@ -2,11 +2,13 @@ package com.depthshift.wallpaper
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
@@ -53,9 +55,11 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     private lateinit var tvTabHeading: TextView
     private lateinit var tvTabSubheading: TextView
     private lateinit var chipGroupCategoryFilter: ChipGroup
+    private lateinit var chipGroupLibraryTarget: ChipGroup
 
     private lateinit var tvUploadEmptyHint: TextView
     private lateinit var cardUploadResult: View
+    private lateinit var ivUploadPreview: ImageView
     private lateinit var tvUploadResultBadge: TextView
     private lateinit var tvUploadFileTitle: TextView
     private lateinit var tvUploadResultSummary: TextView
@@ -63,25 +67,14 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     private lateinit var btnUploadConfirm: MaterialButton
     private var pendingUploadResult: QualityCheckResult? = null
 
-    private lateinit var tvStudioHomeCurrent: TextView
-    private lateinit var tvStudioLockCurrent: TextView
-    private lateinit var tvStudioUnlockStatus: TextView
     private lateinit var tvLibraryQueueCount: TextView
     private lateinit var switchLibraryAutoUnlock: MaterialSwitch
     private lateinit var switchLibraryAutoLock: MaterialSwitch
-
-    private lateinit var switchAnime: MaterialSwitch
-    private lateinit var switchCars: MaterialSwitch
-    private lateinit var switchClassic: MaterialSwitch
-    private lateinit var switchNature: MaterialSwitch
-    private lateinit var switchCustom: MaterialSwitch
+    private lateinit var switchLibraryAutoNext: MaterialSwitch
 
     private lateinit var sliderParallaxIntensity: Slider
     private lateinit var tvIntensityValue: TextView
     private lateinit var chipGroupUnlockStyle: ChipGroup
-    private lateinit var switchAutoUnlock: MaterialSwitch
-    private lateinit var switchStudioAutoLock: MaterialSwitch
-    private lateinit var switchStudioAutoNext: MaterialSwitch
     private lateinit var switchParticles: MaterialSwitch
 
     private lateinit var tvSelectionCount: TextView
@@ -101,6 +94,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
     private var currentTabId: Int = R.id.nav_home
     private var selectedCategoryFilter: String? = null
+    private var libraryEditingLockQueue: Boolean = false
 
     private val pickCustomMediaLauncher =
         registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -147,46 +141,35 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         tvTabHeading = findViewById(R.id.tvTabHeading)
         tvTabSubheading = findViewById(R.id.tvTabSubheading)
         chipGroupCategoryFilter = findViewById(R.id.chipGroupCategoryFilter)
+        chipGroupLibraryTarget = findViewById(R.id.chipGroupLibraryTarget)
 
         val btnTopSettings: MaterialButton = findViewById(R.id.btnTopSettings)
-        val btnSetWallpaper: MaterialButton = findViewById(R.id.btnSetWallpaper)
-        val btnStudioSetLock: MaterialButton = findViewById(R.id.btnStudioSetLock)
-        val btnTestNext: MaterialButton = findViewById(R.id.btnTestNext)
         val btnAddCustom: MaterialButton = findViewById(R.id.btnAddCustom)
         val btnUploadPick: MaterialButton = findViewById(R.id.btnUploadPick)
         btnUploadConfirm = findViewById(R.id.btnUploadConfirm)
         val btnPresetSmooth: MaterialButton = findViewById(R.id.btnPresetSmooth)
         val btnPresetMax: MaterialButton = findViewById(R.id.btnPresetMax)
         val btnPresetBattery: MaterialButton = findViewById(R.id.btnPresetBattery)
-        val btnEnableAllStudio: MaterialButton = findViewById(R.id.btnEnableAllStudio)
+        val btnLibrarySwitchNow: MaterialButton = findViewById(R.id.btnLibrarySwitchNow)
+        val btnLibSelectAll: MaterialButton = findViewById(R.id.btnLibSelectAll)
+        val btnLibClearAll: MaterialButton = findViewById(R.id.btnLibClearAll)
 
         tvUploadEmptyHint = findViewById(R.id.tvUploadEmptyHint)
         cardUploadResult = findViewById(R.id.cardUploadResult)
+        ivUploadPreview = findViewById(R.id.ivUploadPreview)
         tvUploadResultBadge = findViewById(R.id.tvUploadResultBadge)
         tvUploadFileTitle = findViewById(R.id.tvUploadFileTitle)
         tvUploadResultSummary = findViewById(R.id.tvUploadResultSummary)
         tvUploadResultReason = findViewById(R.id.tvUploadResultReason)
 
-        tvStudioHomeCurrent = findViewById(R.id.tvStudioHomeCurrent)
-        tvStudioLockCurrent = findViewById(R.id.tvStudioLockCurrent)
-        tvStudioUnlockStatus = findViewById(R.id.tvStudioUnlockStatus)
         tvLibraryQueueCount = findViewById(R.id.tvLibraryQueueCount)
         switchLibraryAutoUnlock = findViewById(R.id.switchLibraryAutoUnlock)
         switchLibraryAutoLock = findViewById(R.id.switchLibraryAutoLock)
-        val btnLibrarySwitchNow: MaterialButton = findViewById(R.id.btnLibrarySwitchNow)
-
-        switchAnime = findViewById(R.id.switchAnime)
-        switchCars = findViewById(R.id.switchCars)
-        switchClassic = findViewById(R.id.switchClassic)
-        switchNature = findViewById(R.id.switchNature)
-        switchCustom = findViewById(R.id.switchCustom)
+        switchLibraryAutoNext = findViewById(R.id.switchLibraryAutoNext)
 
         sliderParallaxIntensity = findViewById(R.id.sliderParallaxIntensity)
         tvIntensityValue = findViewById(R.id.tvIntensityValue)
         chipGroupUnlockStyle = findViewById(R.id.chipGroupUnlockStyle)
-        switchAutoUnlock = findViewById(R.id.switchAutoUnlock)
-        switchStudioAutoLock = findViewById(R.id.switchStudioAutoLock)
-        switchStudioAutoNext = findViewById(R.id.switchStudioAutoNext)
         switchParticles = findViewById(R.id.switchParticles)
 
         tvSelectionCount = findViewById(R.id.tvSelectionCount)
@@ -203,11 +186,9 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 startActivity(detailIntent)
             },
             onToggleChanged = { item, enabled ->
-                prefs.setWallpaperEnabled(item.id, enabled)
-                if (enabled) {
-                    prefs.setCategoryEnabled(item.category, true)
-                }
-                refreshStudioAndCounts()
+                val targetLock = if (currentTabId == R.id.nav_downloads) libraryEditingLockQueue else false
+                prefs.setWallpaperSelectedFor(item.id, targetLock, enabled)
+                refreshLibraryAndCounts()
                 notifyWallpaperConfigChanged()
             },
             onRemoveCustom = { item ->
@@ -222,7 +203,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     prefs = prefs,
                     item = item,
                     forceChooser = true,
-                    onApplied = { refreshStudioAndCounts() }
+                    onApplied = { refreshLibraryAndCounts() }
                 )
             }
         )
@@ -245,24 +226,11 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         activeSensorType = activeSensor?.type ?: Sensor.TYPE_ROTATION_VECTOR
 
         setupCategoryFilterChips()
+        setupLibraryQueueChips()
         setupEffectsControls()
-        setupCategorySwitches()
 
         btnTopSettings.setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
-        }
-
-        btnSetWallpaper.setOnClickListener {
-            WallpaperApplyHelper.openPickerForScreen(this, forLockScreen = false)
-        }
-
-        btnStudioSetLock.setOnClickListener {
-            WallpaperApplyHelper.openPickerForScreen(this, forLockScreen = true)
-        }
-
-        btnTestNext.setOnClickListener {
-            WallpaperApplyHelper.triggerNextWallpaperNow(this, prefs)
-            refreshStudioAndCounts()
         }
 
         btnPresetSmooth.setOnClickListener {
@@ -275,17 +243,10 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             applyMotionPreset(intensityPct = 40, style = WallpaperPrefs.ENTRANCE_NONE, particles = false)
         }
 
-        btnEnableAllStudio.setOnClickListener {
-            prefs.enableAllWallpapers()
-            setupCategorySwitches()
-            refreshCurrentTab()
-            notifyWallpaperConfigChanged()
-            Toast.makeText(this, R.string.toast_all_enabled, Toast.LENGTH_SHORT).show()
-        }
-
         btnAddCustom.setOnClickListener {
             try {
-                pickCustomMediaLauncher.launch(arrayOf("image/*", "video/mp4"))
+                // image/* + video/* ensures ALL gallery/phone MP4 & video formats appear in picker
+                pickCustomMediaLauncher.launch(arrayOf("image/*", "video/*"))
             } catch (_: Exception) {
                 Toast.makeText(this, R.string.toast_wallpaper_picker_error, Toast.LENGTH_SHORT).show()
             }
@@ -293,7 +254,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
         btnUploadPick.setOnClickListener {
             try {
-                pickValidatedUploadLauncher.launch(arrayOf("image/*", "video/mp4"))
+                pickValidatedUploadLauncher.launch(arrayOf("image/*", "video/*"))
             } catch (_: Exception) {
                 Toast.makeText(this, R.string.toast_wallpaper_picker_error, Toast.LENGTH_SHORT).show()
             }
@@ -304,22 +265,20 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
 
         btnLibrarySwitchNow.setOnClickListener {
-            WallpaperApplyHelper.triggerNextWallpaperNow(this, prefs)
-            refreshStudioAndCounts()
+            WallpaperApplyHelper.triggerNextWallpaperNow(this, prefs, forLockScreen = libraryEditingLockQueue)
+            refreshLibraryAndCounts()
         }
 
-        switchLibraryAutoUnlock.setOnCheckedChangeListener { _, isChecked ->
-            prefs.setAutoSwitchEnabled(isChecked)
-            prefs.setAutoSwitchLockEnabled(prefs.isAutoSwitchLockEnabled())
-            setupEffectsControls()
-            refreshStudioAndCounts()
+        btnLibSelectAll.setOnClickListener {
+            val all = WallpaperRepository.loadAllWallpapers(this, prefs)
+            prefs.selectAllFor(all, libraryEditingLockQueue)
+            refreshCurrentTab()
             notifyWallpaperConfigChanged()
         }
 
-        switchLibraryAutoLock.setOnCheckedChangeListener { _, isChecked ->
-            prefs.setAutoSwitchLockEnabled(isChecked)
-            setupEffectsControls()
-            refreshStudioAndCounts()
+        btnLibClearAll.setOnClickListener {
+            prefs.clearAllFor(libraryEditingLockQueue)
+            refreshCurrentTab()
             notifyWallpaperConfigChanged()
         }
 
@@ -346,7 +305,6 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         hasBaseline = false
         refreshProfileAvatar()
         setupEffectsControls()
-        setupCategorySwitches()
         refreshCurrentTab()
         loadDynamicRemoteFeedAsync()
         adapter.resumeAllPreviews()
@@ -415,38 +373,6 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
     }
 
-    private fun runQualityCheckForUpload(uri: Uri) {
-        try {
-            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        } catch (_: SecurityException) {
-        } catch (_: Exception) {
-        }
-
-        uiScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                WallpaperQualityChecker.inspect(this@MainActivity, uri)
-            }
-            pendingUploadResult = result
-            tvUploadEmptyHint.visibility = View.GONE
-            cardUploadResult.visibility = View.VISIBLE
-            tvUploadFileTitle.text = result.title
-            tvUploadResultSummary.text = result.summary
-            tvUploadResultReason.text = result.reason
-
-            if (result.passed) {
-                tvUploadResultBadge.text = "QUALITY PASSED"
-                tvUploadResultBadge.setTextColor(ContextCompat.getColor(this@MainActivity, R.color.accent_cyan))
-                btnUploadConfirm.visibility = View.VISIBLE
-                btnUploadConfirm.isEnabled = true
-            } else {
-                tvUploadResultBadge.text = "REJECTED • LOW QUALITY"
-                tvUploadResultBadge.setTextColor(ContextCompat.getColor(this@MainActivity, R.color.danger_red))
-                btnUploadConfirm.visibility = View.GONE
-                btnUploadConfirm.isEnabled = false
-            }
-        }
-    }
-
     private fun refreshProfileAvatar() {
         val file = profilePrefs.getAvatarFile()
         if (file.exists() && file.length() > 500L) {
@@ -462,6 +388,69 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         ivTopProfileAvatar.setImageResource(R.drawable.ic_person_avatar)
     }
 
+    private fun runQualityCheckForUpload(uri: Uri) {
+        try {
+            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } catch (_: SecurityException) {
+        } catch (_: Exception) {
+        }
+
+        uiScope.launch {
+            val (result, thumbBmp) = withContext(Dispatchers.IO) {
+                val res = WallpaperQualityChecker.inspect(this@MainActivity, uri)
+                val bmp = decodePreviewThumbnail(uri, res.isVideo)
+                Pair(res, bmp)
+            }
+            pendingUploadResult = result
+            tvUploadEmptyHint.visibility = View.GONE
+            cardUploadResult.visibility = View.VISIBLE
+            tvUploadFileTitle.text = result.title
+            tvUploadResultSummary.text = result.summary
+            tvUploadResultReason.text = result.reason
+
+            if (thumbBmp != null) {
+                ivUploadPreview.setImageBitmap(thumbBmp)
+            } else {
+                ivUploadPreview.setImageResource(R.drawable.ic_wallpaper_preview)
+            }
+
+            if (result.passed) {
+                tvUploadResultBadge.text = "QUALITY PASSED"
+                tvUploadResultBadge.setTextColor(ContextCompat.getColor(this@MainActivity, R.color.accent_cyan))
+                btnUploadConfirm.visibility = View.VISIBLE
+                btnUploadConfirm.isEnabled = true
+            } else {
+                tvUploadResultBadge.text = "REJECTED • LOW QUALITY"
+                tvUploadResultBadge.setTextColor(ContextCompat.getColor(this@MainActivity, R.color.danger_red))
+                btnUploadConfirm.visibility = View.GONE
+                btnUploadConfirm.isEnabled = false
+            }
+        }
+    }
+
+    private fun decodePreviewThumbnail(uri: Uri, isVideo: Boolean): Bitmap? {
+        return try {
+            if (isVideo) {
+                val retriever = MediaMetadataRetriever()
+                try {
+                    retriever.setDataSource(this, uri)
+                    retriever.getFrameAtTime(300_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                        ?: retriever.frameAtTime
+                } finally {
+                    try {
+                        retriever.release()
+                    } catch (_: Exception) {
+                    }
+                }
+            } else {
+                val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
+                contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+            }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
     private fun confirmValidatedUpload() {
         val result = pendingUploadResult ?: return
         if (!result.passed) return
@@ -472,15 +461,16 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
         btnUploadConfirm.isEnabled = false
         uiScope.launch {
-            prefs.addCustomWallpaper(
-                uriString = result.uri.toString(),
-                title = result.title,
-                isVideo = result.isVideo,
-                uploaderName = uploaderName,
-                uploaderGender = uploaderGender
-            )
+            withContext(Dispatchers.IO) {
+                prefs.addCustomWallpaper(
+                    uriString = result.uri.toString(),
+                    title = result.title,
+                    isVideo = result.isVideo,
+                    uploaderName = uploaderName,
+                    uploaderGender = uploaderGender
+                )
+            }
             profilePrefs.syncCurrentAccountUploads(prefs)
-            prefs.setCategoryEnabled(WallpaperItem.CAT_CUSTOM, true)
 
             val outcome = withContext(Dispatchers.IO) {
                 CommunityServerClient.uploadWallpaper(
@@ -500,7 +490,6 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             }
 
             btnUploadConfirm.isEnabled = true
-            setupCategorySwitches()
             notifyWallpaperConfigChanged()
             Toast.makeText(this@MainActivity, outcome.message, Toast.LENGTH_LONG).show()
             pendingUploadResult = null
@@ -552,9 +541,20 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
     }
 
+    private fun setupLibraryQueueChips() {
+        chipGroupLibraryTarget.check(R.id.chipLibHome)
+        chipGroupLibraryTarget.setOnCheckedStateChangeListener { _, checkedIds ->
+            val id = checkedIds.firstOrNull() ?: R.id.chipLibHome
+            libraryEditingLockQueue = (id == R.id.chipLibLock)
+            adapter.setEditingLockQueue(libraryEditingLockQueue)
+            refreshCurrentTab()
+        }
+    }
+
     private fun refreshCurrentTab() {
         val all = WallpaperRepository.loadAllWallpapers(this, prefs)
-        refreshStudioAndCounts(all)
+        prefs.ensureInitialized(all)
+        refreshLibraryAndCounts(all)
 
         if (currentTabId == R.id.nav_upload) {
             adapter.pauseAllPreviews()
@@ -579,15 +579,18 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         var heroItem: WallpaperItem? = null
         val displayed: List<WallpaperItem> = when (currentTabId) {
             R.id.nav_downloads -> {
+                adapter.setEditingLockQueue(libraryEditingLockQueue)
                 tvTabHeading.setText(R.string.downloads_title)
                 tvTabSubheading.setText(R.string.downloads_subtitle)
                 tvTabSubheading.visibility = View.VISIBLE
                 categoryChipScroll.visibility = View.GONE
                 downloadsActionBar.visibility = View.VISIBLE
-                all.filter { prefs.isWallpaperEnabled(it.id) || it.category == WallpaperItem.CAT_CUSTOM }
+                // Show all wallpapers sorted so selected ones appear first for effortless 1-by-1 picking
+                all.sortedByDescending { prefs.isWallpaperSelectedFor(it.id, libraryEditingLockQueue) }
             }
 
             else -> {
+                adapter.setEditingLockQueue(false)
                 tvTabHeading.setText(R.string.app_subtitle)
                 tvTabSubheading.visibility = View.GONE
                 categoryChipScroll.visibility = View.VISIBLE
@@ -645,31 +648,6 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             notifyWallpaperConfigChanged()
         }
 
-        switchAutoUnlock.setOnCheckedChangeListener(null)
-        switchAutoUnlock.isChecked = prefs.isAutoSwitchEnabled()
-        switchAutoUnlock.setOnCheckedChangeListener { _, isChecked ->
-            prefs.setAutoSwitchEnabled(isChecked)
-            prefs.setAutoSwitchLockEnabled(prefs.isAutoSwitchLockEnabled())
-            refreshStudioAndCounts()
-            notifyWallpaperConfigChanged()
-        }
-
-        switchStudioAutoLock.setOnCheckedChangeListener(null)
-        switchStudioAutoLock.isChecked = prefs.isAutoSwitchLockEnabled()
-        switchStudioAutoLock.setOnCheckedChangeListener { _, isChecked ->
-            prefs.setAutoSwitchLockEnabled(isChecked)
-            refreshStudioAndCounts()
-            notifyWallpaperConfigChanged()
-        }
-
-        switchStudioAutoNext.setOnCheckedChangeListener(null)
-        switchStudioAutoNext.isChecked = prefs.isAutoNextOnCompleteEnabled()
-        switchStudioAutoNext.setOnCheckedChangeListener { _, isChecked ->
-            prefs.setAutoNextOnCompleteEnabled(isChecked)
-            refreshStudioAndCounts()
-            notifyWallpaperConfigChanged()
-        }
-
         switchParticles.setOnCheckedChangeListener(null)
         switchParticles.isChecked = prefs.isParticlesEnabled()
         switchParticles.setOnCheckedChangeListener { _, isChecked ->
@@ -678,50 +656,28 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
     }
 
-    private fun setupCategorySwitches() {
-        val all = WallpaperRepository.loadAllWallpapers(this, prefs)
-        bindCategorySwitch(switchAnime, WallpaperItem.CAT_ANIME, all)
-        bindCategorySwitch(switchCars, WallpaperItem.CAT_CARS, all)
-        bindCategorySwitch(switchClassic, WallpaperItem.CAT_CLASSIC, all)
-        bindCategorySwitch(switchNature, WallpaperItem.CAT_NATURE, all)
-        bindCategorySwitch(switchCustom, WallpaperItem.CAT_CUSTOM, all)
-    }
-
-    private fun bindCategorySwitch(sw: MaterialSwitch, category: String, all: List<WallpaperItem>) {
-        val count = all.count { it.category == category }
-        sw.text = "$category ($count)"
-        sw.setOnCheckedChangeListener(null)
-        sw.isChecked = prefs.isCategoryEnabled(category)
-        sw.setOnCheckedChangeListener { _, isChecked ->
-            prefs.setCategoryEnabled(category, isChecked)
-            refreshStudioAndCounts()
-            notifyWallpaperConfigChanged()
-        }
-    }
-
-    private fun refreshStudioAndCounts(allItems: List<WallpaperItem>? = null) {
+    private fun refreshLibraryAndCounts(allItems: List<WallpaperItem>? = null) {
         val all = allItems ?: WallpaperRepository.loadAllWallpapers(this, prefs)
-        val activeCount = prefs.getEligibleWallpapers(all).size
-        val autoOn = prefs.isAutoSwitchEnabled() || prefs.isAutoNextOnCompleteEnabled()
+        val homeCount = prefs.getEligibleWallpapers(all, forLockScreen = false).size
+        val lockCount = prefs.getEligibleWallpapers(all, forLockScreen = true).size
+        val autoOn = prefs.isAutoSwitchEnabled() || prefs.isAutoSwitchLockEnabled() || prefs.isAutoNextOnCompleteEnabled()
+
         tvSelectionCount.text = if (autoOn) {
-            "$activeCount active • Auto-Switch ON"
+            "Home $homeCount • Lock $lockCount • Auto ON"
         } else {
-            "$activeCount active • Fixed mode"
+            "Home $homeCount • Lock $lockCount"
         }
 
-        val homeItem = all.firstOrNull { it.id == prefs.getHomeWallpaperId() } ?: all.firstOrNull()
-        val lockItem = all.firstOrNull { it.id == prefs.getLockWallpaperId() } ?: homeItem
-        tvStudioHomeCurrent.text = homeItem?.title ?: "None"
-        tvStudioLockCurrent.text = lockItem?.title ?: "None"
-        tvLibraryQueueCount.text = "$activeCount in queue"
+        val activeCount = if (libraryEditingLockQueue) lockCount else homeCount
+        val label = if (libraryEditingLockQueue) "Lock" else "Home"
+        tvLibraryQueueCount.text = "$activeCount selected ($label)"
 
         switchLibraryAutoUnlock.setOnCheckedChangeListener(null)
         switchLibraryAutoUnlock.isChecked = prefs.isAutoSwitchEnabled()
         switchLibraryAutoUnlock.setOnCheckedChangeListener { _, isChecked ->
             prefs.setAutoSwitchEnabled(isChecked)
             prefs.setAutoSwitchLockEnabled(prefs.isAutoSwitchLockEnabled())
-            setupEffectsControls()
-            refreshStudioAndCounts()
+            refreshLibraryAndCounts()
             notifyWallpaperConfigChanged()
         }
 
@@ -729,16 +685,16 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         switchLibraryAutoLock.isChecked = prefs.isAutoSwitchLockEnabled()
         switchLibraryAutoLock.setOnCheckedChangeListener { _, isChecked ->
             prefs.setAutoSwitchLockEnabled(isChecked)
-            setupEffectsControls()
-            refreshStudioAndCounts()
+            refreshLibraryAndCounts()
             notifyWallpaperConfigChanged()
         }
 
-        tvStudioUnlockStatus.text = when {
-            activeCount < 2 -> "Select at least 2 wallpapers so Auto-Switch can rotate!"
-            prefs.isAutoNextOnCompleteEnabled() -> "ON • $activeCount wallpapers — switches automatically when video finishes."
-            prefs.isAutoSwitchEnabled() || prefs.isAutoSwitchLockEnabled() -> "ON • $activeCount wallpapers ready — rotates on unlock."
-            else -> "Auto-Switch is OFF — your wallpaper stays fixed."
+        switchLibraryAutoNext.setOnCheckedChangeListener(null)
+        switchLibraryAutoNext.isChecked = prefs.isAutoNextOnCompleteEnabled()
+        switchLibraryAutoNext.setOnCheckedChangeListener { _, isChecked ->
+            prefs.setAutoNextOnCompleteEnabled(isChecked)
+            refreshLibraryAndCounts()
+            notifyWallpaperConfigChanged()
         }
     }
 
@@ -771,13 +727,18 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     WallpaperQualityChecker.inspect(this@MainActivity, uri)
                 }
                 if (check.passed) {
-                    prefs.addCustomWallpaper(
-                        uriString = uri.toString(),
-                        title = check.title,
-                        isVideo = check.isVideo,
-                        uploaderName = profilePrefs.getUserName().ifBlank { null },
-                        uploaderGender = profilePrefs.getUserGender().ifBlank { null }
-                    )
+                    val saved = withContext(Dispatchers.IO) {
+                        prefs.addCustomWallpaper(
+                            uriString = uri.toString(),
+                            title = check.title,
+                            isVideo = check.isVideo,
+                            uploaderName = profilePrefs.getUserName().ifBlank { null },
+                            uploaderGender = profilePrefs.getUserGender().ifBlank { null }
+                        )
+                    }
+                    if (libraryEditingLockQueue) {
+                        prefs.setWallpaperSelectedFor(saved.id, forLockScreen = true, selected = true)
+                    }
                     addedCount++
                 } else {
                     rejectedCount++
@@ -786,8 +747,6 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
             if (addedCount > 0) {
                 profilePrefs.syncCurrentAccountUploads(prefs)
-                prefs.setCategoryEnabled(WallpaperItem.CAT_CUSTOM, true)
-                setupCategorySwitches()
                 refreshCurrentTab()
                 notifyWallpaperConfigChanged()
                 Toast.makeText(

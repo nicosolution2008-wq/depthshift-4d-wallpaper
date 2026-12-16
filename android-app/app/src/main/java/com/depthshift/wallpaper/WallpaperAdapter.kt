@@ -42,6 +42,14 @@ class WallpaperAdapter(
 
     private var tiltX = 0f
     private var tiltY = 0f
+    private var editingLockQueue = false
+
+    fun setEditingLockQueue(forLock: Boolean) {
+        if (editingLockQueue != forLock) {
+            editingLockQueue = forLock
+            notifyDataSetChanged()
+        }
+    }
 
     private val thumbCache = object : LruCache<String, Bitmap>(32) {
         override fun sizeOf(key: String, value: Bitmap): Int = 1
@@ -408,8 +416,17 @@ class WallpaperAdapter(
             btnRemoveCustom.visibility = if (isCustom) View.VISIBLE else View.GONE
             btnRemoveCustom.setOnClickListener { onRemoveCustom(item) }
 
+            val isSelected = prefs.isWallpaperSelectedFor(item.id, editingLockQueue)
             cbEnabled.setOnCheckedChangeListener(null)
-            cbEnabled.isChecked = prefs.isWallpaperEnabled(item.id)
+            cbEnabled.isChecked = isSelected
+            val card = itemView as? MaterialCardView
+            if (card != null) {
+                card.strokeColor = androidx.core.content.ContextCompat.getColor(
+                    context,
+                    if (isSelected) (if (editingLockQueue) R.color.accent_gold else R.color.accent_cyan) else R.color.divider_subtle
+                )
+                card.strokeWidth = if (isSelected) 3 else 1
+            }
             cbEnabled.setOnCheckedChangeListener { _, isChecked ->
                 onToggleChanged(item, isChecked)
             }

@@ -45,11 +45,15 @@
     <string name="upload_rules_title">Quality Requirements</string>
     <string name="upload_rules_desc">• Minimum 540px HD resolution (1080p recommended)\n• MP4 videos under 60 seconds and 45 MB (zero phone lag)\n• Corrupted or blurry files are blocked automatically</string>
     <string name="btn_upload_pick">Choose Photo or MP4 to Check</string>
-    <string name="btn_upload_confirm">Save &amp; Add to My Wallpapers</string>
-    <string name="upload_empty_hint">No file checked yet. Tap above to test and upload your wallpaper.</string>
+    <string name="btn_upload_confirm">Add this wallpaper</string>
+    <string name="upload_empty_hint">No file checked yet. Tap above to test and add your wallpaper.</string>
 
-    <string name="downloads_title">My Rotation &amp; Custom Media</string>
-    <string name="downloads_subtitle">Checked wallpapers rotate automatically when Auto-Switch is enabled</string>
+    <string name="downloads_title">My Library &amp; Auto-Switch</string>
+    <string name="downloads_subtitle">Pick individual wallpapers separately for Home Screen and Lock Screen rotation</string>
+    <string name="lib_tab_home">Home Queue</string>
+    <string name="lib_tab_lock">Lock Queue</string>
+    <string name="btn_clear_all">Clear All</string>
+    <string name="btn_select_all_short">Select All</string>
 
     <!-- Easy Beginner-Friendly Studio -->
     <string name="effects_title">Easy 4D Studio</string>

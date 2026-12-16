@@ -706,11 +706,21 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
                                     val activeItem = currentWallpaper
                                     if (autoNextOnComplete && activeItem != null && completionFiredForItemId != activeItem.id) {
                                         completionFiredForItemId = activeItem.id
-                                        onVideoCompletedListener?.invoke()
-                                    } else {
-                                        seekTo(0)
-                                        playWhenReady = !videoPausedByVisibility
+                                        val listener = onVideoCompletedListener
+                                        if (listener != null) {
+                                            mainHandler.post {
+                                                try {
+                                                    listener.invoke()
+                                                } catch (_: Throwable) {
+                                                    seekTo(0)
+                                                    playWhenReady = !videoPausedByVisibility
+                                                }
+                                            }
+                                            return
+                                        }
                                     }
+                                    seekTo(0)
+                                    playWhenReady = !videoPausedByVisibility
                                 }
                             }
 
@@ -723,11 +733,11 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
                                             seekTo(0)
                                             playWhenReady = !videoPausedByVisibility
                                         } catch (_: Throwable) {
-                                            isVideoMode = false
+                                            recoverOrAdvanceAfterError()
                                         }
                                     }, 250L)
                                 } else {
-                                    isVideoMode = false
+                                    recoverOrAdvanceAfterError()
                                 }
                             }
                         })
@@ -744,6 +754,30 @@ class ParallaxRenderer(private val context: Context) : GLSurfaceView.Renderer {
         } catch (_: Throwable) {
             releaseVideoPlayer()
             isVideoMode = false
+        }
+    }
+
+    private fun recoverOrAdvanceAfterError() {
+        try {
+            exoPlayer?.setVideoSurface(null)
+            exoPlayer?.stop()
+            exoPlayer?.release()
+        } catch (_: Exception) {
+        }
+        exoPlayer = null
+        val listener = onVideoCompletedListener
+        if (autoNextOnComplete && listener != null) {
+            mainHandler.post {
+                try {
+                    listener.invoke()
+                } catch (_: Throwable) {
+                }
+            }
+        } else {
+            currentWallpaper?.let { item ->
+                pendingWallpaper = item
+                pendingTriggerEntrance = false
+            }
         }
     }
 
