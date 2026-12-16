@@ -356,11 +356,6 @@ class WallpaperPrefs(private val context: Context) {
         ensureInitialized(allItems)
         val savedId = if (forLockScreen) getLockWallpaperId() else getHomeWallpaperId()
 
-        if (!advance && !savedId.isNullOrBlank()) {
-            val exact = allItems.firstOrNull { it.id == savedId }
-            if (exact != null) return exact
-        }
-
         val eligible = getEligibleWallpapers(allItems, forLockScreen).ifEmpty { allItems }
         val chosen = if (!advance && savedId != null) {
             eligible.firstOrNull { it.id == savedId } ?: eligible.first()

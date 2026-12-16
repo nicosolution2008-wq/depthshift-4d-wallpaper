@@ -22,12 +22,31 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
+import com.google.android.material.chip.ChipGroup
+import com.google.android.material.materialswitch.MaterialSwitch
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+
+interface LibraryHeaderCallbacks {
+    fun getQueueCountLabel(): String
+    fun isLockQueueSelected(): Boolean
+    fun onQueueTargetChanged(forLock: Boolean)
+    fun onSelectAllClicked()
+    fun onClearAllClicked()
+    fun isAutoUnlockOn(): Boolean
+    fun onAutoUnlockChanged(enabled: Boolean)
+    fun isAutoLockOn(): Boolean
+    fun onAutoLockChanged(enabled: Boolean)
+    fun isAutoNextOn(): Boolean
+    fun onAutoNextChanged(enabled: Boolean)
+    fun onSwitchNextClicked()
+    fun onImportMediaClicked()
+}
 
 class WallpaperAdapter(
     private val context: Context,
     private val prefs: WallpaperPrefs,
+    private val libraryCallbacks: LibraryHeaderCallbacks,
     private val onOpenDetail: (WallpaperItem) -> Unit,
     private val onToggleChanged: (WallpaperItem, Boolean) -> Unit,
     private val onRemoveCustom: (WallpaperItem) -> Unit,
@@ -58,15 +77,23 @@ class WallpaperAdapter(
     sealed class DisplayEntry {
         data class Hero(val item: WallpaperItem) : DisplayEntry()
         data class Grid(val item: WallpaperItem) : DisplayEntry()
+        object LibraryHeader : DisplayEntry()
     }
 
-    fun submitWallpapers(heroItem: WallpaperItem?, gridItems: List<WallpaperItem>) {
+    fun submitWallpapers(
+        heroItem: WallpaperItem?,
+        gridItems: List<WallpaperItem>,
+        includeLibraryHeader: Boolean = false
+    ) {
         attachedHeroHolder?.releaseVideo()
         attachedHeroHolder = null
         attachedGridHolders.forEach { it.releaseVideoPreview() }
         attachedGridHolders.clear()
 
         entries.clear()
+        if (includeLibraryHeader) {
+            entries.add(DisplayEntry.LibraryHeader)
+        }
         if (heroItem != null) {
             entries.add(DisplayEntry.Hero(heroItem))
         }
@@ -74,9 +101,12 @@ class WallpaperAdapter(
         notifyDataSetChanged()
     }
 
-    fun isHeroPosition(position: Int): Boolean {
-        return position in entries.indices && entries[position] is DisplayEntry.Hero
+    fun isFullSpanPosition(position: Int): Boolean {
+        return position in entries.indices &&
+            (entries[position] is DisplayEntry.Hero || entries[position] is DisplayEntry.LibraryHeader)
     }
+
+    fun isHeroPosition(position: Int): Boolean = isFullSpanPosition(position)
 
     fun applyTilt(x: Float, y: Float) {
         tiltX = x.coerceIn(-1f, 1f)
@@ -129,17 +159,16 @@ class WallpaperAdapter(
         return when (entries[position]) {
             is DisplayEntry.Hero -> VIEW_TYPE_HERO
             is DisplayEntry.Grid -> VIEW_TYPE_GRID
+            is DisplayEntry.LibraryHeader -> VIEW_TYPE_LIBRARY_HEADER
         }
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
-        return if (viewType == VIEW_TYPE_HERO) {
-            val view = inflater.inflate(R.layout.item_wallpaper_hero, parent, false)
-            HeroViewHolder(view)
-        } else {
-            val view = inflater.inflate(R.layout.item_wallpaper, parent, false)
-            GridViewHolder(view)
+        return when (viewType) {
+            VIEW_TYPE_HERO -> HeroViewHolder(inflater.inflate(R.layout.item_wallpaper_hero, parent, false))
+            VIEW_TYPE_LIBRARY_HEADER -> LibraryHeaderViewHolder(inflater.inflate(R.layout.item_library_header, parent, false))
+            else -> GridViewHolder(inflater.inflate(R.layout.item_wallpaper, parent, false))
         }
     }
 
@@ -147,6 +176,7 @@ class WallpaperAdapter(
         when (val entry = entries[position]) {
             is DisplayEntry.Hero -> (holder as HeroViewHolder).bind(entry.item)
             is DisplayEntry.Grid -> (holder as GridViewHolder).bind(entry.item)
+            is DisplayEntry.LibraryHeader -> (holder as LibraryHeaderViewHolder).bind()
         }
     }
 
@@ -537,9 +567,57 @@ class WallpaperAdapter(
         }
     }
 
+    inner class LibraryHeaderViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        private val tvLibraryQueueCount: TextView = itemView.findViewById(R.id.tvLibraryQueueCount)
+        private val chipGroupLibraryTarget: ChipGroup = itemView.findViewById(R.id.chipGroupLibraryTarget)
+        private val btnLibSelectAll: MaterialButton = itemView.findViewById(R.id.btnLibSelectAll)
+        private val btnLibClearAll: MaterialButton = itemView.findViewById(R.id.btnLibClearAll)
+        private val switchLibraryAutoUnlock: MaterialSwitch = itemView.findViewById(R.id.switchLibraryAutoUnlock)
+        private val switchLibraryAutoLock: MaterialSwitch = itemView.findViewById(R.id.switchLibraryAutoLock)
+        private val switchLibraryAutoNext: MaterialSwitch = itemView.findViewById(R.id.switchLibraryAutoNext)
+        private val btnLibrarySwitchNow: MaterialButton = itemView.findViewById(R.id.btnLibrarySwitchNow)
+        private val btnAddCustom: MaterialButton = itemView.findViewById(R.id.btnAddCustom)
+
+        fun bind() {
+            tvLibraryQueueCount.text = libraryCallbacks.getQueueCountLabel()
+
+            chipGroupLibraryTarget.setOnCheckedStateChangeListener(null)
+            chipGroupLibraryTarget.check(if (libraryCallbacks.isLockQueueSelected()) R.id.chipLibLock else R.id.chipLibHome)
+            chipGroupLibraryTarget.setOnCheckedStateChangeListener { _, checkedIds ->
+                val id = checkedIds.firstOrNull() ?: R.id.chipLibHome
+                libraryCallbacks.onQueueTargetChanged(id == R.id.chipLibLock)
+            }
+
+            btnLibSelectAll.setOnClickListener { libraryCallbacks.onSelectAllClicked() }
+            btnLibClearAll.setOnClickListener { libraryCallbacks.onClearAllClicked() }
+
+            switchLibraryAutoUnlock.setOnCheckedChangeListener(null)
+            switchLibraryAutoUnlock.isChecked = libraryCallbacks.isAutoUnlockOn()
+            switchLibraryAutoUnlock.setOnCheckedChangeListener { _, isChecked ->
+                libraryCallbacks.onAutoUnlockChanged(isChecked)
+            }
+
+            switchLibraryAutoLock.setOnCheckedChangeListener(null)
+            switchLibraryAutoLock.isChecked = libraryCallbacks.isAutoLockOn()
+            switchLibraryAutoLock.setOnCheckedChangeListener { _, isChecked ->
+                libraryCallbacks.onAutoLockChanged(isChecked)
+            }
+
+            switchLibraryAutoNext.setOnCheckedChangeListener(null)
+            switchLibraryAutoNext.isChecked = libraryCallbacks.isAutoNextOn()
+            switchLibraryAutoNext.setOnCheckedChangeListener { _, isChecked ->
+                libraryCallbacks.onAutoNextChanged(isChecked)
+            }
+
+            btnLibrarySwitchNow.setOnClickListener { libraryCallbacks.onSwitchNextClicked() }
+            btnAddCustom.setOnClickListener { libraryCallbacks.onImportMediaClicked() }
+        }
+    }
+
     companion object {
         private const val VIEW_TYPE_HERO = 0
         private const val VIEW_TYPE_GRID = 1
+        private const val VIEW_TYPE_LIBRARY_HEADER = 2
         // Limit to 1 live grid decoder (+1 Hero = max 2 concurrent) so scrolling never lags the phone
         private const val MAX_ACTIVE_GRID_PLAYERS = 1
     }

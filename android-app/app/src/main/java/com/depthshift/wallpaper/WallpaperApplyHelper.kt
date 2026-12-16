@@ -83,6 +83,7 @@ object WallpaperApplyHelper {
             prefs.setLockWallpaperId(item.id)
             prefs.setWallpaperSelectedFor(item.id, forLockScreen = false, selected = true)
             prefs.setWallpaperSelectedFor(item.id, forLockScreen = true, selected = true)
+            sendPreviewBroadcast(activity, item.id, WallpaperPrefs.TARGET_BOTH)
             launchServicePicker(activity, homeServiceComponent(activity))
             onApplied?.invoke()
             return
@@ -134,7 +135,7 @@ object WallpaperApplyHelper {
                 prefs.setLockWallpaperId(item.id)
                 prefs.setWallpaperSelectedFor(item.id, forLockScreen = true, selected = true)
                 sendPreviewBroadcast(activity, item.id, WallpaperPrefs.TARGET_LOCK)
-                if (isLockDedicatedActive(activity) || isOurServiceActiveAnywhere(activity)) {
+                if (isLockDedicatedActive(activity)) {
                     Toast.makeText(
                         activity,
                         activity.getString(R.string.toast_applied_lock_instant, item.title),

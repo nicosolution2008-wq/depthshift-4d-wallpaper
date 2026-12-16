@@ -223,11 +223,12 @@ open class ParallaxWallpaperService : WallpaperService() {
                         return
                     }
 
-                    // Ensure shared engine displays exact Lock vs Home wallpaper when visibility flips
+                    // Ensure engine always displays the currently selected Home/Lock wallpaper
                     val shouldShowLock = resolveCurrentRoleIsLock()
-                    val expectedId = if (shouldShowLock) prefs.getLockWallpaperId() else prefs.getHomeWallpaperId()
-                    if (!expectedId.isNullOrBlank() && expectedId != renderer?.getCurrentWallpaperId()) {
-                        loadSpecificWallpaper(expectedId)
+                    val all = WallpaperRepository.loadAllWallpapers(this@ParallaxWallpaperService, prefs)
+                    val expected = prefs.selectWallpaperForScreen(all, forLockScreen = shouldShowLock, advance = false)
+                    if (expected != null && expected.id != renderer?.getCurrentWallpaperId()) {
+                        renderer?.queueWallpaper(expected, triggerEntrance = true)
                     } else {
                         renderer?.playBoomFromStart()
                     }
